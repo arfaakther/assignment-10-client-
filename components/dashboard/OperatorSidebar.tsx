@@ -9,6 +9,7 @@ import {
   LogOut,
   PackagePlus,
   Sprout,
+  TrendingUp,
   UserRound,
   X,
 } from "lucide-react"
@@ -36,6 +37,12 @@ const navItems = [
     label: "Add New Harvest",
     href: "/dashboard/operator/batches/new",
     icon: PackagePlus,
+    exact: false,
+  },
+  {
+    label: "Sales & Earnings",
+    href: "/dashboard/operator/sales",
+    icon: TrendingUp,
     exact: false,
   },
   {
