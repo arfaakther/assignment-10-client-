@@ -253,7 +253,7 @@ export default function Navbar() {
                       Dashboard
                     </Link>
                     <Link
-                      href="/dashboard/profile"
+                      href="/dashboard/admin/profile"
                       role="menuitem"
                       onClick={() => setDropdownOpen(false)}
                       className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#25324A] transition hover:bg-[#F4F1EA]"
@@ -371,7 +371,7 @@ export default function Navbar() {
                   Dashboard
                 </Link>
                 <Link
-                  href="/dashboard/profile"
+                  href="/dashboard/admin/profile"
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-3 font-medium text-[#25324A] hover:text-[#B65F45]"
                 >
