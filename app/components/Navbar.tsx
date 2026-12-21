@@ -30,6 +30,19 @@ function getDashboardPath(role: UserRole | null | undefined): string {
   }
 }
 
+// The Profile link always goes to the profile page for the user's own
+// role. Unknown/missing roles safely fall back to the buyer profile.
+function getProfilePath(role: UserRole | null | undefined): string {
+  switch (role) {
+    case "operator":
+      return "/dashboard/operator/profile"
+    case "admin":
+      return "/dashboard/admin/profile"
+    default:
+      return "/dashboard/user/profile"
+  }
+}
+
 // Friendly badge label for a role ("user" accounts are called "Buyer").
 function getRoleLabel(role: UserRole | null | undefined): string {
   switch (role) {
@@ -107,6 +120,7 @@ export default function Navbar() {
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const dashboardPath = getDashboardPath(user?.role)
+  const profilePath = getProfilePath(user?.role)
 
   // Close the account dropdown when clicking outside it or pressing Escape.
   useEffect(() => {
@@ -253,7 +267,7 @@ export default function Navbar() {
                       Dashboard
                     </Link>
                     <Link
-                      href="/dashboard/admin/profile"
+                      href={profilePath}
                       role="menuitem"
                       onClick={() => setDropdownOpen(false)}
                       className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#25324A] transition hover:bg-[#F4F1EA]"
@@ -371,7 +385,7 @@ export default function Navbar() {
                   Dashboard
                 </Link>
                 <Link
-                  href="/dashboard/admin/profile"
+                  href={profilePath}
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-3 font-medium text-[#25324A] hover:text-[#B65F45]"
                 >

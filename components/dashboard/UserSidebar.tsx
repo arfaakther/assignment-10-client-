@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation";
+import { usePathname } from "next/navigation"
 
 import {
   CreditCard,
@@ -20,8 +20,6 @@ import { UserAvatar } from "@/components/dashboard/UserAvatar"
 
 // Navigation items for the buyer ("user") dashboard.
 // Add future pages here — the active state updates automatically.
-// Note: Orders/Payments/Profile pages are built in later steps, so
-// those links will 404 until then.
 const navItems = [
   {
     label: "Overview",
@@ -44,8 +42,8 @@ const navItems = [
     exact: false,
   },
   {
-    label: "Profile",
-    href: "/dashboard/profile",
+    label: "My Profile",
+    href: "/dashboard/user/profile",
     icon: UserRound,
     exact: false,
   },
@@ -95,14 +93,14 @@ export function UserSidebar({
           <span className="rounded-xl bg-white/10 p-2">
             <UserAvatar user={user} className="h-10 w-10 text-sm" />
           </span>
-           <div className="hidden sm:block">
-                <p className="max-w-[180px] truncate text-sm font-semibold text-white">
-                  {user.name}
-                </p>
-                <span className="mt-0.5 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                  Buyer
-                </span>
-              </div>
+          <div className="hidden sm:block">
+            <p className="max-w-[180px] truncate text-sm font-semibold text-white">
+              {user.name}
+            </p>
+            <span className="mt-0.5 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+              Buyer
+            </span>
+          </div>
         </Link>
         {onClose && (
           <button

@@ -46,8 +46,8 @@ const navItems = [
     exact: false,
   },
   {
-    label: "Profile",
-    href: "/dashboard/profile",
+    label: "My Profile",
+    href: "/dashboard/operator/profile",
     icon: UserRound,
     exact: false,
   },
