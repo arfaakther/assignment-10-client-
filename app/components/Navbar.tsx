@@ -159,7 +159,7 @@ export default function Navbar() {
 
   const links = [
     { name: "Home", href: "/" },
-    { name: "Explore Harvests", href: "/harvests" },
+    { name: "Explore Harvests", href: "/batches" },
     { name: "How It Works", href: "/#how-it-works" },
     { name: "AI Assistant", href: "/ai-assistant" },
   ]

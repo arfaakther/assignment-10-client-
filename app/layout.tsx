@@ -1,6 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google"
-import Navbar from "./components/Navbar";
-import Footer from "./components/Footer";
+import PublicChrome from "./components/PublicChrome";
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils";
@@ -25,9 +24,7 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-           <Navbar />
-        {children}
-        <Footer />
+          <PublicChrome>{children}</PublicChrome>
         </ThemeProvider>
       </body>
     </html>

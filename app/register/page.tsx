@@ -227,13 +227,13 @@ export default function RegisterPage() {
 
       setSuccessMessage(
         accountType === "operator"
-          ? "Operator account created successfully! Redirecting to login..."
-          : "Account created successfully! Redirecting to login..."
+          ? "Operator account created successfully!"
+          : "Account created successfully!"
       )
       // Brief pause so the success message can be read, then go to login.
       // "?registered=true" lets the login page show a welcome message later.
       window.setTimeout(() => {
-        router.replace("/login?registered=true")
+        router.replace("/")
       }, 1400)
     } catch {
       setFormError(

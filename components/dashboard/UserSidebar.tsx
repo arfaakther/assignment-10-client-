@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname } from "next/navigation";
+
 import {
   CreditCard,
   Gauge,
@@ -92,11 +93,16 @@ export function UserSidebar({
           className="flex items-center gap-2"
         >
           <span className="rounded-xl bg-white/10 p-2">
-            <Sprout className="text-[#E7A75B]" size={22} />
+            <UserAvatar user={user} className="h-10 w-10 text-sm" />
           </span>
-          <span className="text-xl font-bold">
-            Krishi<span className="text-[#E7A75B]">Haat</span>
-          </span>
+           <div className="hidden sm:block">
+                <p className="max-w-[180px] truncate text-sm font-semibold text-white">
+                  {user.name}
+                </p>
+                <span className="mt-0.5 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  Buyer
+                </span>
+              </div>
         </Link>
         {onClose && (
           <button
