@@ -408,7 +408,7 @@ export function AiAssistantChat({ variant }: { variant: AssistantVariant }) {
       {/* Chat card */}
       <section
         aria-label="AI harvest assistant chat"
-        className="flex h-[calc(100dvh-220px)] min-h-[430px] flex-col overflow-hidden rounded-3xl border border-[#e8e2d8] bg-[#F4F1EA] shadow-sm"
+        className="flex h-[650px] min-h-[430px] flex-col overflow-hidden rounded-3xl border border-[#e8e2d8] bg-[#F4F1EA] shadow-sm"
       >
         {/* Chat header */}
         <div className="flex items-center justify-between gap-3 border-b border-[#e8e2d8] bg-white px-4 py-3 sm:px-5">
@@ -512,7 +512,7 @@ export function AiAssistantChat({ variant }: { variant: AssistantVariant }) {
             <p className="text-xs font-semibold tracking-wide text-[#6b675c] uppercase">
               Try asking
             </p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="m-2.5 flex flex-wrap gap-2">
               {config.suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
