@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import {
+  Bot,
   CreditCard,
   Gauge,
   Globe,
@@ -39,6 +40,12 @@ const navItems = [
     label: "Payments",
     href: "/dashboard/user/payments",
     icon: CreditCard,
+    exact: false,
+  },
+  {
+    label: "AI Assistant",
+    href: "/dashboard/user/assistant",
+    icon: Bot,
     exact: false,
   },
   {

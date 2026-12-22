@@ -10,6 +10,7 @@ import { UserSidebar } from "@/components/dashboard/UserSidebar"
 
 // Page title for the topbar breadcrumb, derived from the current route.
 function getSectionTitle(pathname: string): string {
+  if (pathname.startsWith("/dashboard/user/assistant")) return "AI Assistant"
   if (pathname.startsWith("/dashboard/user/profile")) return "My Profile"
   if (pathname.startsWith("/dashboard/user/orders")) return "My Orders"
   if (pathname.startsWith("/dashboard/user/payments")) return "Payments"

@@ -10,6 +10,9 @@ import { OperatorSidebar } from "@/components/dashboard/OperatorSidebar"
 
 // Page title for the topbar breadcrumb, derived from the current route.
 function getSectionTitle(pathname: string): string {
+  if (pathname.startsWith("/dashboard/operator/assistant")) {
+    return "AI Assistant"
+  }
   if (pathname.startsWith("/dashboard/operator/profile")) {
     return "My Profile"
   }

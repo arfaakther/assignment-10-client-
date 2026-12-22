@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  Bot,
   Gauge,
   Globe,
   LoaderCircle,
@@ -43,6 +44,12 @@ const navItems = [
     label: "Sales & Earnings",
     href: "/dashboard/operator/sales",
     icon: TrendingUp,
+    exact: false,
+  },
+  {
+    label: "AI Assistant",
+    href: "/dashboard/operator/assistant",
+    icon: Bot,
     exact: false,
   },
   {
