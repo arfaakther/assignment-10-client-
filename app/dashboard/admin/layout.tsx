@@ -16,6 +16,8 @@ function getSectionTitle(pathname: string): string {
   if (pathname.startsWith("/dashboard/admin/users")) return "Users"
   if (pathname.startsWith("/dashboard/admin/batches")) return "Harvest Batches"
   if (pathname.startsWith("/dashboard/admin/orders")) return "Orders"
+  if (pathname.startsWith("/dashboard/admin/transactions"))
+    return "Transactions"
   if (pathname.startsWith("/dashboard/admin")) return "Overview"
   return "Dashboard"
 }

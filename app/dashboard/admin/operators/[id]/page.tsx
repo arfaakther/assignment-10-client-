@@ -261,7 +261,9 @@ export default function AdminOperatorDetailsPage({
             <p className="mt-2 leading-6 text-[#6b675c]">
               Approving marks this operator as verified — they can immediately
               publish harvest batches. Rejecting keeps them blocked and saves
-              your reason for the audit trail.
+              your reason for the audit trail. Unverifying a verified
+              operator returns them to the pending pool without changing
+              their role, batches, or orders.
             </p>
             <div className="mt-4">
               <OperatorVerificationActions

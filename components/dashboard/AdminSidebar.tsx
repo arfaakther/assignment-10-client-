@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  CreditCard,
   Gauge,
   Globe,
   LoaderCircle,
@@ -41,6 +42,12 @@ const navItems = [
     label: "Orders",
     href: "/dashboard/admin/orders",
     icon: ShoppingBag,
+    exact: false,
+  },
+  {
+    label: "Transactions",
+    href: "/dashboard/admin/transactions",
+    icon: CreditCard,
     exact: false,
   },
   {

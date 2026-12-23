@@ -2,17 +2,19 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { BadgeCheck, LoaderCircle, X } from "lucide-react"
+import { BadgeCheck, Ban, LoaderCircle, X } from "lucide-react"
 
 import { AdminApiError, adminFetch, type AdminUser } from "@/lib/admin-api"
 
-type DialogMode = "approve" | "reject"
+type DialogMode = "approve" | "reject" | "unverify"
 
-// Approve / Reject actions for one operator, with confirmation
-// dialogs. Approving flips the backend isVerified flag (the operator
-// can publish batches immediately); rejecting stores a required
-// reason. onDone(message) lets the parent show a success banner
-// and refresh its data.
+// Approve / Reject / Unverify actions for one operator, with
+// confirmation dialogs. Approving flips the backend isVerified flag
+// (the operator can publish batches immediately); rejecting stores a
+// required reason; unverifying a verified operator returns them to
+// the pending pool without changing their role, batches, or orders.
+// onDone(message) lets the parent show a success banner and refresh
+// its data — the UI only updates after the backend confirms success.
 export function OperatorVerificationActions({
   operator,
   onDone,
@@ -53,7 +55,9 @@ export function OperatorVerificationActions({
           body:
             dialog === "reject"
               ? { status: "rejected", reason: reason.trim() }
-              : { status: "approved" },
+              : dialog === "unverify"
+                ? { status: "unverified" }
+                : { status: "approved" },
         }
       )
       setDialog(null)
@@ -61,7 +65,9 @@ export function OperatorVerificationActions({
       onDone(
         dialog === "reject"
           ? `Operator "${updated.name ?? operator.name ?? "Operator"}" rejected. They cannot publish harvests.`
-          : `Operator "${updated.name ?? operator.name ?? "Operator"}" approved. They can now publish harvests.`
+          : dialog === "unverify"
+            ? `Operator "${updated.name ?? operator.name ?? "Operator"}" unverified. They can no longer publish or manage harvest batches until an admin verifies them again — their existing batches and orders were not changed.`
+            : `Operator "${updated.name ?? operator.name ?? "Operator"}" approved. They can now publish harvests.`
       )
     } catch (error) {
       if (error instanceof AdminApiError && error.status === 401) {
@@ -79,18 +85,28 @@ export function OperatorVerificationActions({
     }
   }
 
-  if (status === "verified") {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
-        <BadgeCheck size={17} />
-        Verified operator
-      </span>
-    )
-  }
-
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      {status === "verified" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
+            <BadgeCheck size={17} />
+            Verified operator
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setActionError("")
+              setDialog("unverify")
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+          >
+            <Ban size={15} />
+            Unverify
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => {
@@ -115,7 +131,8 @@ export function OperatorVerificationActions({
             Reject
           </button>
         )}
-      </div>
+        </div>
+      )}
 
       {actionError && (
         <p className="mt-2 text-sm text-red-600" role="alert">
@@ -145,7 +162,9 @@ export function OperatorVerificationActions({
               >
                 {dialog === "approve"
                   ? "Approve this operator?"
-                  : "Reject this operator?"}
+                  : dialog === "unverify"
+                    ? "Unverify this operator?"
+                    : "Reject this operator?"}
               </h2>
               <button
                 type="button"
@@ -165,6 +184,17 @@ export function OperatorVerificationActions({
                 </span>{" "}
                 will be marked as verified and will immediately be able to
                 publish harvest batches on KrishiHaat.
+              </p>
+            ) : dialog === "unverify" ? (
+              <p className="mt-3 leading-6 text-[#6b675c]">
+                <span className="font-semibold text-[#25324A]">
+                  {operator.name ?? "This operator"}
+                </span>{" "}
+                will be marked as unverified and will no longer be able to
+                publish or manage harvest batches until an admin verifies
+                them again. Their account role stays Operator, and their
+                existing batches, orders, and payments will not be deleted
+                or changed.
               </p>
             ) : (
               <div className="mt-3 space-y-2">
@@ -226,7 +256,7 @@ export function OperatorVerificationActions({
                 onClick={submitVerification}
                 disabled={isSubmitting}
                 className={`inline-flex h-11 items-center gap-2 rounded-lg px-4 font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                  dialog === "reject"
+                  dialog === "reject" || dialog === "unverify"
                     ? "bg-red-600 hover:bg-red-700"
                     : "bg-[#25324A] hover:bg-[#B65F45]"
                 }`}
@@ -238,6 +268,8 @@ export function OperatorVerificationActions({
                   </>
                 ) : dialog === "reject" ? (
                   "Reject Operator"
+                ) : dialog === "unverify" ? (
+                  "Unverify Operator"
                 ) : (
                   "Approve Operator"
                 )}

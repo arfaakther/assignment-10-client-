@@ -14,13 +14,26 @@ import {
   ShoppingBag,
   Sprout,
   Tractor,
+  TrendingUp,
   Users,
   UserRound,
+  Wallet,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { AdminUserAvatar } from "@/components/dashboard/AdminUserAvatar"
-import { AdminApiError, adminFetch, type AdminStats } from "@/lib/admin-api"
+import {
+  AdminApiError,
+  adminFetch,
+  type AdminStats,
+  type RevenueByCategory,
+} from "@/lib/admin-api"
+
+function formatAmount(value: number | undefined): string {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value.toLocaleString("en-US", { maximumFractionDigits: 2 })
+    : "0"
+}
 
 function formatDate(value: string | undefined): string {
   if (!value) return "—"
@@ -61,6 +74,49 @@ export default function AdminOverviewPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState("")
   const [reloadKey, setReloadKey] = useState(0)
+
+  // Revenue-by-category chart data (separate fetch + states so the
+  // chart can fail/retry independently of the statistic cards).
+  const [revenueByCategory, setRevenueByCategory] = useState<
+    RevenueByCategory[]
+  >([])
+  const [isLoadingChart, setIsLoadingChart] = useState(true)
+  const [chartError, setChartError] = useState("")
+  const [chartReloadKey, setChartReloadKey] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadChart() {
+      setIsLoadingChart(true)
+      setChartError("")
+      try {
+        const { data } = await adminFetch<RevenueByCategory[]>(
+          "/api/admin/revenue/by-category"
+        )
+        if (!cancelled) setRevenueByCategory(Array.isArray(data) ? data : [])
+      } catch (error) {
+        if (cancelled) return
+        if (error instanceof AdminApiError && error.status === 401) {
+          router.replace("/login?callbackURL=/dashboard/admin")
+          return
+        }
+        setRevenueByCategory([])
+        setChartError(
+          error instanceof AdminApiError
+            ? error.message
+            : "We couldn't load the revenue chart. Please try again."
+        )
+      } finally {
+        if (!cancelled) setIsLoadingChart(false)
+      }
+    }
+
+    loadChart()
+    return () => {
+      cancelled = true
+    }
+  }, [chartReloadKey, router])
 
   useEffect(() => {
     let cancelled = false
@@ -138,8 +194,18 @@ export default function AdminOverviewPage() {
           value: stats.completedOrders,
           icon: CircleCheck,
         },
+        {
+          label: "Total Revenue (BDT)",
+          value: `৳${formatAmount(stats.totalRevenue)}`,
+          icon: Wallet,
+        },
       ]
     : []
+
+  const maxCategoryRevenue = revenueByCategory.reduce(
+    (max, row) => Math.max(max, row.revenue || 0),
+    0
+  )
 
   return (
     <div className="space-y-6">
@@ -160,7 +226,7 @@ export default function AdminOverviewPage() {
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
           aria-hidden="true"
         >
-          {Array.from({ length: 10 }).map((_, index) => (
+          {Array.from({ length: 11 }).map((_, index) => (
             <div
               key={index}
               className="h-32 animate-pulse rounded-2xl bg-[#25324A]/10"
@@ -205,8 +271,10 @@ export default function AdminOverviewPage() {
                   <span className="inline-flex rounded-xl bg-[#25324A]/5 p-2.5 text-[#B65F45]">
                     <Icon size={22} />
                   </span>
-                  <p className="mt-4 text-3xl font-bold text-[#25324A]">
-                    {card.value.toLocaleString("en-US")}
+                  <p className="mt-4 text-3xl font-bold break-words text-[#25324A]">
+                    {typeof card.value === "number"
+                      ? card.value.toLocaleString("en-US")
+                      : card.value}
                   </p>
                   <p className="mt-1 text-sm font-medium text-[#6b675c]">
                     {card.label}
@@ -215,6 +283,107 @@ export default function AdminOverviewPage() {
               )
             })}
           </div>
+
+          {/* Revenue by crop category (native bars over the aggregated
+              backend response — no chart library needed) */}
+          <section
+            aria-label="Revenue by crop category"
+            className="rounded-2xl border border-[#e8e2d8] bg-white p-5 shadow-sm sm:p-6"
+          >
+            <h2 className="flex items-center gap-2 font-bold text-[#25324A]">
+              <TrendingUp size={19} className="text-[#B65F45]" />
+              Revenue by Crop Category
+            </h2>
+            <p className="mt-1 text-sm text-[#6b675c]">
+              Valid paid revenue (BDT) grouped by crop category — one
+              valid payment per successful order, excluding failed,
+              cancelled and refunded payments.
+            </p>
+
+            {isLoadingChart ? (
+              <div className="mt-6 space-y-3" aria-hidden="true">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="flex animate-pulse items-center gap-3"
+                  >
+                    <div className="h-4 w-28 rounded bg-[#25324A]/10" />
+                    <div className="h-6 flex-1 rounded bg-[#25324A]/10" />
+                    <div className="h-4 w-20 rounded bg-[#25324A]/10" />
+                  </div>
+                ))}
+              </div>
+            ) : chartError ? (
+              <div
+                className="mt-6 flex flex-col items-center py-8 text-center"
+                role="alert"
+              >
+                <span className="rounded-full bg-red-50 p-3 text-red-600">
+                  <AlertCircle size={24} />
+                </span>
+                <p className="mt-3 font-medium text-[#25324A]">
+                  Couldn&apos;t load the revenue chart
+                </p>
+                <p className="mt-1 max-w-md text-sm leading-6 text-[#6b675c]">
+                  {chartError}
+                </p>
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={() => setChartReloadKey((key) => key + 1)}
+                  className="mt-4 h-11 bg-[#25324A] px-6 font-semibold text-white hover:bg-[#B65F45]"
+                >
+                  <RotateCcw size={17} />
+                  Try again
+                </Button>
+              </div>
+            ) : revenueByCategory.length === 0 ? (
+              <p className="mt-6 py-8 text-center text-[#6b675c]">
+                No valid revenue yet. Revenue by category will appear here
+                once buyers successfully pay for harvests.
+              </p>
+            ) : (
+              <ul
+                className="mt-6 space-y-3"
+                role="img"
+                aria-label={`Revenue by crop category: ${revenueByCategory
+                  .map(
+                    (row) =>
+                      `${row.category} ৳${formatAmount(row.revenue)}`
+                  )
+                  .join(", ")}`}
+              >
+                {revenueByCategory.map((row) => (
+                  <li key={row.category} className="flex items-center gap-3">
+                    <span
+                      className="w-28 shrink-0 truncate text-sm font-medium text-[#25324A] sm:w-36"
+                      title={row.category}
+                    >
+                      {row.category}
+                    </span>
+                    <span className="h-6 min-w-0 flex-1 overflow-hidden rounded bg-[#F4F1EA]">
+                      <span
+                        className="block h-full rounded bg-[#25324A]"
+                        style={{
+                          width: `${
+                            maxCategoryRevenue > 0
+                              ? Math.max(
+                                  2,
+                                  (row.revenue / maxCategoryRevenue) * 100
+                                )
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </span>
+                    <span className="w-24 shrink-0 text-right text-sm font-semibold whitespace-nowrap text-[#25324A]">
+                      ৳{formatAmount(row.revenue)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           {/* Recent registrations */}
           <section

@@ -59,7 +59,40 @@ export interface AdminStats {
   totalOrders: number
   pendingPayments: number
   completedOrders: number
+  // Valid revenue (BDT): deduped VALID payments on successful paid
+  // orders, calculated server-side by aggregation.
+  totalRevenue: number
   recentUsers: AdminUser[]
+}
+
+// One row of GET /api/admin/revenue/by-category.
+export interface RevenueByCategory {
+  category: string
+  revenue: number
+  orderCount: number
+}
+
+// One row of GET /api/admin/transactions — an actual Payment attempt
+// record joined to its order snapshots. Gateway internals (valId,
+// bank transaction id) are never included by the backend.
+export interface AdminTransaction {
+  _id: string
+  tranId?: string
+  amount?: number
+  currency?: string
+  status?: string
+  cardType?: string
+  cropName?: string
+  buyerName?: string
+  buyerEmail?: string
+  operatorName?: string
+  operatorEmail?: string
+  batchTitle?: string
+  orderCropName?: string
+  orderStatus?: string
+  orderPaymentStatus?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface AdminBatch {
@@ -98,6 +131,7 @@ interface AdminEnvelope<T> {
   message?: string
   data?: T
   pagination?: Pagination
+  summary?: { totalValidRevenue?: number }
 }
 
 // Authenticated admin API call. Throws AdminApiError with the HTTP
@@ -106,7 +140,11 @@ interface AdminEnvelope<T> {
 export async function adminFetch<T>(
   path: string,
   init: { method?: string; body?: unknown } = {}
-): Promise<{ data: T; pagination?: Pagination }> {
+): Promise<{
+  data: T
+  pagination?: Pagination
+  summary?: { totalValidRevenue?: number }
+}> {
   const { data: tokenData, error: tokenError } = await getAuthToken()
   if (tokenError || !tokenData?.token) {
     throw new AdminApiError(
@@ -151,5 +189,5 @@ export async function adminFetch<T>(
     )
   }
 
-  return { data: json.data, pagination: json.pagination }
+  return { data: json.data, pagination: json.pagination, summary: json.summary }
 }
