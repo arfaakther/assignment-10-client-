@@ -31,7 +31,7 @@ export default function Footer() {
           </h3>
           <div className="flex flex-col gap-3 text-sm text-gray-300">
             <Link href="/" className="hover:text-[#E7A75B]">Home</Link>
-            <Link href="/harvests" className="hover:text-[#E7A75B]">Explore Harvests</Link>
+            <Link href="/batches" className="hover:text-[#E7A75B]">Explore Harvests</Link>
             <Link href="/#how-it-works" className="hover:text-[#E7A75B]">How It Works</Link>
             <Link href="/about" className="hover:text-[#E7A75B]">About Us</Link>
           </div>
@@ -44,7 +44,7 @@ export default function Footer() {
           </h3>
           <div className="flex flex-col gap-3 text-sm text-gray-300">
             <Link href="/register" className="hover:text-[#E7A75B]">Become a Buyer</Link>
-            <Link href="/operator/register" className="hover:text-[#E7A75B]">Become an Operator</Link>
+            <Link href="/register" className="hover:text-[#E7A75B]">Become an Operator</Link>
             <Link href="/login" className="hover:text-[#E7A75B]">Login</Link>
             <Link href="/ai-assistant" className="hover:text-[#E7A75B]">AI Assistant</Link>
           </div>

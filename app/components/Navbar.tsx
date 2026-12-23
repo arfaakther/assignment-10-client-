@@ -175,6 +175,7 @@ export default function Navbar() {
     { name: "Home", href: "/" },
     { name: "Explore Harvests", href: "/batches" },
     { name: "How It Works", href: "/#how-it-works" },
+    { name: "About", href: "/about" },
     { name: "AI Assistant", href: "/ai-assistant" },
   ]
 
