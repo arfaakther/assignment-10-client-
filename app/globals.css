@@ -154,3 +154,125 @@
     @apply font-sans;
     }
 }
+
+/*
+ * Dark-mode palette mapping.
+ *
+ * Most pages use the brand's hardcoded light utilities (cream page
+ * background #F4F1EA, white cards, navy text #25324A, warm gray borders).
+ * Rather than rewriting every component, these rules remap those exact
+ * utility tokens under `.dark` (next-themes class strategy) onto dark
+ * surfaces that keep the brand: deep navy page, slate-navy cards, light
+ * foregrounds, and the same terracotta/gold accents (lightened only
+ * where small text needs contrast). Every rule is `.dark`-scoped, so
+ * Light Mode rendering is completely unchanged.
+ */
+.dark {
+    color-scheme: dark;
+}
+
+/* Page background (cream) -> deep navy-charcoal */
+.dark [class~="bg-[#F4F1EA]"] {
+    background-color: #0f172a;
+}
+
+/* Cards / inputs / dropdowns / modals / popovers */
+.dark [class~="bg-white"] {
+    background-color: #1e293b;
+}
+
+/* Translucent white overlays on photos */
+.dark [class~="bg-white/90"] {
+    background-color: rgb(30 41 59 / 0.92);
+}
+
+/* Hover surfaces */
+.dark [class~="hover:bg-[#F4F1EA]"]:hover {
+    background-color: #273449;
+}
+.dark [class~="hover:bg-[#F4F1EA]/60"]:hover {
+    background-color: rgb(39 52 73 / 0.55);
+}
+.dark [class~="hover:bg-[#25324A]/5"]:hover {
+    background-color: rgb(255 255 255 / 0.08);
+}
+
+/* Subtle navy tints (icon chips, skeletons) -> faint white washes */
+.dark [class~="bg-[#25324A]/5"] {
+    background-color: rgb(255 255 255 / 0.07);
+}
+.dark [class~="bg-[#25324A]/10"] {
+    background-color: rgb(255 255 255 / 0.09);
+}
+
+/* Icon-chip hover fill (cards/sidebar brand) needs a lighter navy */
+.dark .group:hover [class~="group-hover:bg-[#25324A]"] {
+    background-color: #34465f;
+}
+
+/* Foreground text */
+.dark [class~="text-[#25324A]"] {
+    color: #e8eef6;
+}
+.dark [class~="text-[#6b675c]"] {
+    color: #9aaabb;
+}
+
+/* Brand terracotta — lightened only for text/icon readability on dark */
+.dark [class~="text-[#B65F45]"] {
+    color: #ec8f6e;
+}
+.dark [class~="text-[#9a9584]"] {
+    color: #7e8ca3;
+}
+.dark [class~="placeholder:text-[#9a9584]"]::placeholder {
+    color: #7e8ca3;
+}
+
+/* Borders and dividers */
+.dark [class~="border-[#e8e2d8]"] {
+    border-color: #2b3a52;
+}
+.dark [class~="border-[#d8d2c4]"] {
+    border-color: #475569;
+}
+.dark [class~="divide-[#e8e2d8]"] > * {
+    border-color: #2b3a52;
+}
+
+/* Soft status surfaces/text (badges, banners) stay semantic + readable */
+.dark [class~="bg-emerald-50"] {
+    background-color: rgb(16 185 129 / 0.13);
+}
+.dark [class~="text-emerald-700"],
+.dark [class~="text-emerald-600"] {
+    color: #34d399;
+}
+.dark [class~="border-emerald-200"] {
+    border-color: rgb(16 185 129 / 0.35);
+}
+.dark [class~="bg-red-50"] {
+    background-color: rgb(239 68 68 / 0.13);
+}
+.dark [class~="text-red-700"],
+.dark [class~="text-red-600"] {
+    color: #f87171;
+}
+.dark [class~="border-red-200"] {
+    border-color: rgb(239 68 68 / 0.35);
+}
+.dark [class~="bg-amber-50"] {
+    background-color: rgb(245 158 11 / 0.16);
+}
+.dark [class~="text-amber-700"],
+.dark [class~="text-amber-800"] {
+    color: #fbbf24;
+}
+.dark [class~="border-amber-200"] {
+    border-color: rgb(245 158 11 / 0.4);
+}
+
+/* Admin revenue chart bars: brand gold reads clearly on dark cards */
+.dark .admin-chart-bar {
+    background-color: #e7a75b;
+}

@@ -363,7 +363,7 @@ export default function AdminOverviewPage() {
                     </span>
                     <span className="h-6 min-w-0 flex-1 overflow-hidden rounded bg-[#F4F1EA]">
                       <span
-                        className="block h-full rounded bg-[#25324A]"
+                        className="admin-chart-bar block h-full rounded bg-[#25324A]"
                         style={{
                           width: `${
                             maxCategoryRevenue > 0

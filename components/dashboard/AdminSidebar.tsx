@@ -20,6 +20,7 @@ import {
 
 import type { AppUser } from "@/lib/auth-client"
 import { UserAvatar } from "@/components/dashboard/UserAvatar"
+import { ThemeToggle } from "@/components/ThemeToggle"
 
 // Navigation items for the admin dashboard.
 // "Overview" matches exactly so sub-pages don't highlight it too.
@@ -162,6 +163,8 @@ export function AdminSidebar({
             </span>
           </div>
         </div>
+
+        <ThemeToggle variant="sidebar" />
 
         <button
           type="button"

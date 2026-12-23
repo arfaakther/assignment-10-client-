@@ -18,6 +18,7 @@ import {
 
 import type { AppUser } from "@/lib/auth-client"
 import { UserAvatar } from "@/components/dashboard/UserAvatar"
+import { ThemeToggle } from "@/components/ThemeToggle"
 
 // Navigation items for the operator dashboard.
 // "My Batches" matches exactly so "Add New Harvest" (nested under
@@ -172,6 +173,8 @@ export function OperatorSidebar({
             </span>
           </div>
         </div>
+
+        <ThemeToggle variant="sidebar" />
 
         <button
           type="button"

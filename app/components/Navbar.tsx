@@ -16,6 +16,7 @@ import {
 
 import { signOut, useSession } from "@/lib/auth-client"
 import type { AppUser, UserRole } from "@/lib/auth-client"
+import { ThemeToggle } from "@/components/ThemeToggle"
 
 // The Dashboard link always goes to the page for the user's own role.
 // Unknown/missing roles safely fall back to the buyer ("user") dashboard.
@@ -207,6 +208,7 @@ export default function Navbar() {
 
         {/* Desktop Auth Section */}
         <div className="hidden items-center gap-3 md:flex">
+          <ThemeToggle />
           {isPending ? (
             // Session still loading: reserved-size placeholder so logged-in
             // users don't briefly see Login/Get Started (no layout flash).
@@ -321,15 +323,18 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          onClick={() => setMenuOpen(!menuOpen)}
-          className="text-[#25324A] md:hidden"
-          aria-label="Toggle menu"
-          aria-expanded={menuOpen}
-        >
-          {menuOpen ? <X size={26} /> : <Menu size={26} />}
-        </button>
+        {/* Mobile: theme toggle + menu button */}
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle />
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="text-[#25324A] md:hidden"
+            aria-label="Toggle menu"
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? <X size={26} /> : <Menu size={26} />}
+          </button>
+        </div>
       </nav>
 
       {/* Mobile Menu */}

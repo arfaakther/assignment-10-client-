@@ -18,6 +18,7 @@ import {
 
 import type { AppUser } from "@/lib/auth-client"
 import { UserAvatar } from "@/components/dashboard/UserAvatar"
+import { ThemeToggle } from "@/components/ThemeToggle"
 
 // Navigation items for the buyer ("user") dashboard.
 // Add future pages here — the active state updates automatically.
@@ -163,6 +164,8 @@ export function UserSidebar({
             <p className="truncate text-xs text-gray-400">{user.email}</p>
           </div>
         </div>
+
+        <ThemeToggle variant="sidebar" />
 
         <button
           type="button"
