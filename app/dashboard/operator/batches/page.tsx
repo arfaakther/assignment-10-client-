@@ -2,21 +2,34 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   AlertCircle,
   ArrowRight,
+  Ban,
   CalendarDays,
+  CircleCheck,
+  ClipboardList,
   Eye,
+  LoaderCircle,
   MapPin,
+  PackageCheck,
   PackagePlus,
+  Pencil,
   RotateCcw,
   Scale,
   Sprout,
   Tractor,
+  Trash2,
+  Truck,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { getAuthToken } from "@/lib/auth-client"
+import {
+  OperatorSalesApiError,
+  operatorSalesFetch,
+} from "@/lib/operator-sales-api"
 
 // Same Express backend origin pattern used across the project.
 const API_BASE_URL = (
@@ -80,7 +93,29 @@ function getStatusBadgeClass(status: string): string {
   }
 }
 
-function BatchRow({ batch }: { batch: MyBatch }) {
+// Batch management actions handled in this page (with confirmation).
+type BatchActionType = "delete" | "dispatch" | "deliver" | "cancel"
+
+interface PendingBatchAction {
+  type: BatchActionType
+  batch: MyBatch
+}
+
+const actionButtonClass =
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#d8d2c4] bg-white px-3 text-xs font-semibold whitespace-nowrap text-[#25324A] transition hover:bg-[#F4F1EA] disabled:cursor-not-allowed disabled:opacity-50"
+
+const dangerButtonClass =
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+
+function BatchRow({
+  batch,
+  busy,
+  onAction,
+}: {
+  batch: MyBatch
+  busy: boolean
+  onAction: (type: BatchActionType, batch: MyBatch) => void
+}) {
   const [imageError, setImageError] = useState(false)
   const imageSrc = getImageSrc(batch.image)
   const statusLabel = batch.status
@@ -137,25 +172,93 @@ function BatchRow({ batch }: { batch: MyBatch }) {
           <span className="flex items-center gap-1.5">
             <Scale size={14} className="text-[#25324A]" />
             {formatNumber(batch.availableKg)} / {formatNumber(batch.totalKg)} kg
+            {isValidNumber(batch.totalKg) &&
+              isValidNumber(batch.availableKg) &&
+              ` · ${formatNumber(batch.totalKg - batch.availableKg)} kg sold`}
           </span>
         </div>
       </div>
 
-      {/* Price + public view link */}
-      <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-        <p className="font-bold text-[#25324A]">
-          {isValidNumber(batch.pricePerKg)
-            ? `৳${formatNumber(batch.pricePerKg)}/kg`
-            : "—"}
-        </p>
-        {batch._id && batch.status !== "cancelled" && (
-          <Link
-            href={`/batches/${batch._id}`}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B65F45] underline-offset-4 hover:underline"
-          >
-            <Eye size={15} />
-            View public page
-          </Link>
+      {/* Price + actions */}
+      <div className="flex flex-col gap-3 sm:items-end">
+        <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+          <p className="font-bold text-[#25324A]">
+            {isValidNumber(batch.pricePerKg)
+              ? `৳${formatNumber(batch.pricePerKg)}/kg`
+              : "—"}
+          </p>
+          {batch._id && batch.status !== "cancelled" && (
+            <Link
+              href={`/batches/${batch._id}`}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B65F45] underline-offset-4 hover:underline"
+            >
+              <Eye size={15} />
+              View public page
+            </Link>
+          )}
+        </div>
+
+        {batch._id && (
+          <div className="flex flex-wrap gap-1.5 sm:justify-end">
+            {batch.status === "open" && (
+              <Link
+                href={`/dashboard/operator/my-batches/${batch._id}`}
+                className={actionButtonClass}
+              >
+                <Pencil size={14} />
+                Edit
+              </Link>
+            )}
+            <Link
+              href={`/dashboard/operator/orders?batchId=${encodeURIComponent(batch._id)}`}
+              className={actionButtonClass}
+            >
+              <ClipboardList size={14} />
+              View Orders
+            </Link>
+            {batch.status === "open" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onAction("dispatch", batch)}
+                className={actionButtonClass}
+              >
+                <Truck size={14} />
+                Mark Dispatched
+              </button>
+            )}
+            {batch.status === "dispatched" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onAction("deliver", batch)}
+                className={actionButtonClass}
+              >
+                <PackageCheck size={14} />
+                Mark Delivered
+              </button>
+            )}
+            {batch.status === "open" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onAction("cancel", batch)}
+                className={dangerButtonClass}
+              >
+                <Ban size={14} />
+                Cancel Batch
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onAction("delete", batch)}
+              className={dangerButtonClass}
+            >
+              <Trash2 size={14} />
+              Delete
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -163,10 +266,89 @@ function BatchRow({ batch }: { batch: MyBatch }) {
 }
 
 export default function OperatorBatchesPage() {
+  const router = useRouter()
   const [batches, setBatches] = useState<MyBatch[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState("")
   const [reloadKey, setReloadKey] = useState(0)
+
+  // Edit/Delete/status management: confirmation modal + result banners.
+  // The backend is authoritative (ownership, open-only edits, delete
+  // blocked when orders exist, cancel blocked with paid orders) — a
+  // failed call keeps the modal open with the server's message and the
+  // list is only refreshed after a confirmed success.
+  const [pendingAction, setPendingAction] =
+    useState<PendingBatchAction | null>(null)
+  const [isConfirming, setIsConfirming] = useState(false)
+  const [confirmError, setConfirmError] = useState("")
+  const [actionSuccess, setActionSuccess] = useState("")
+
+  function openAction(type: BatchActionType, batch: MyBatch) {
+    setConfirmError("")
+    setActionSuccess("")
+    setPendingAction({ type, batch })
+  }
+
+  async function confirmPendingAction() {
+    if (!pendingAction || isConfirming) return
+    const { type, batch } = pendingAction
+    const batchId = batch._id
+    if (!batchId) return
+
+    setIsConfirming(true)
+    setConfirmError("")
+    try {
+      if (type === "delete") {
+        await operatorSalesFetch<{ id: string }>(
+          `/api/batches/${encodeURIComponent(batchId)}`,
+          { method: "DELETE" }
+        )
+      } else {
+        const nextStatus =
+          type === "dispatch"
+            ? "dispatched"
+            : type === "deliver"
+              ? "delivered"
+              : "cancelled"
+        await operatorSalesFetch<unknown>(
+          `/api/batches/${encodeURIComponent(batchId)}`,
+          { method: "PATCH", body: { status: nextStatus } }
+        )
+      }
+
+      const label =
+        batch.title?.trim() || batch.cropName?.trim() || "Harvest batch"
+      setPendingAction(null)
+      setActionSuccess(
+        type === "delete"
+          ? `"${label}" was permanently deleted.`
+          : type === "dispatch"
+            ? `"${label}" is now marked as dispatched.`
+            : type === "deliver"
+              ? `"${label}" is now marked as delivered.`
+              : `"${label}" was cancelled and is now hidden from the marketplace.`
+      )
+      // Refresh from the server (never just remove/edit locally).
+      setReloadKey((key) => key + 1)
+    } catch (error) {
+      if (error instanceof OperatorSalesApiError && error.status === 401) {
+        router.replace(
+          "/login?callbackURL=/dashboard/operator/batches"
+        )
+        return
+      }
+      // Backend rejection (e.g. batch has orders / paid orders, invalid
+      // transition, not owner): show its message, keep the modal open,
+      // and do NOT touch the list or claim success.
+      setConfirmError(
+        error instanceof OperatorSalesApiError
+          ? error.message
+          : "Something went wrong. Please try again."
+      )
+    } finally {
+      setIsConfirming(false)
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -253,6 +435,16 @@ export default function OperatorBatchesPage() {
         </Link>
       </div>
 
+      {actionSuccess && (
+        <div
+          className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+          role="status"
+        >
+          <CircleCheck size={18} className="mt-0.5 shrink-0" />
+          <p>{actionSuccess}</p>
+        </div>
+      )}
+
       {/* List states */}
       {isLoading ? (
         <div
@@ -324,8 +516,141 @@ export default function OperatorBatchesPage() {
             <BatchRow
               key={batch._id ?? `${batch.title ?? "batch"}-${index}`}
               batch={batch}
+              busy={
+                isConfirming && pendingAction?.batch._id === batch._id
+              }
+              onAction={openAction}
             />
           ))}
+        </div>
+      )}
+
+      {/* Delete / status-transition confirmation (same modal pattern as
+          the admin crops page). Only valid actions for the batch's
+          current status are offered on the row itself. */}
+      {pendingAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#25324A]/60 p-4"
+          onClick={() => {
+            if (!isConfirming) setPendingAction(null)
+          }}
+          role="presentation"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="batch-action-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2
+              id="batch-action-title"
+              className="text-lg font-bold text-[#25324A]"
+            >
+              {pendingAction.type === "delete"
+                ? "Delete this batch?"
+                : pendingAction.type === "dispatch"
+                  ? "Mark as dispatched?"
+                  : pendingAction.type === "deliver"
+                    ? "Mark as delivered?"
+                    : "Cancel this batch?"}
+            </h2>
+            <p className="mt-3 leading-6 text-[#6b675c]">
+              {pendingAction.type === "delete" ? (
+                <>
+                  <span className="font-semibold text-[#25324A]">
+                    {pendingAction.batch.title?.trim() ||
+                      pendingAction.batch.cropName?.trim() ||
+                      "This harvest batch"}
+                  </span>{" "}
+                  will be permanently deleted. This cannot be undone. The
+                  server only allows deletion when the batch has no
+                  orders — if buyers have already ordered from it, the
+                  deletion will be blocked and you&apos;ll see why here.
+                </>
+              ) : pendingAction.type === "dispatch" ? (
+                <>
+                  <span className="font-semibold text-[#25324A]">
+                    {pendingAction.batch.title?.trim() ||
+                      pendingAction.batch.cropName?.trim() ||
+                      "This harvest batch"}
+                  </span>{" "}
+                  will move from Open to Dispatched. Buyers will no longer
+                  be able to place new orders on it, and the batch can
+                  then be marked as delivered.
+                </>
+              ) : pendingAction.type === "deliver" ? (
+                <>
+                  <span className="font-semibold text-[#25324A]">
+                    {pendingAction.batch.title?.trim() ||
+                      pendingAction.batch.cropName?.trim() ||
+                      "This harvest batch"}
+                  </span>{" "}
+                  will move from Dispatched to Delivered. This is final —
+                  delivered batches can&apos;t be changed again.
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold text-[#25324A]">
+                    {pendingAction.batch.title?.trim() ||
+                      pendingAction.batch.cropName?.trim() ||
+                      "This harvest batch"}
+                  </span>{" "}
+                  will be cancelled and hidden from the public marketplace.
+                  Any orders that were already paid may become{" "}
+                  <span className="font-semibold text-[#25324A]">
+                    refund_pending
+                  </span>{" "}
+                  and need to be refunded through the payment flow — the
+                  server blocks cancelling a batch with paid orders until
+                  they are refunded first.
+                </>
+              )}
+            </p>
+
+            {confirmError && (
+              <p className="mt-4 text-sm text-red-600" role="alert">
+                {confirmError}
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setPendingAction(null)}
+                disabled={isConfirming}
+                className="h-11 rounded-lg border border-[#d8d2c4] px-4 font-semibold text-[#25324A] transition hover:bg-[#F4F1EA] disabled:opacity-50"
+              >
+                Keep Batch
+              </button>
+              <button
+                type="button"
+                onClick={confirmPendingAction}
+                disabled={isConfirming}
+                className={`inline-flex h-11 items-center gap-2 rounded-lg px-4 font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  pendingAction.type === "delete" ||
+                  pendingAction.type === "cancel"
+                    ? "bg-red-600 hover:bg-red-700"
+                    : "bg-[#25324A] hover:bg-[#B65F45]"
+                }`}
+              >
+                {isConfirming ? (
+                  <>
+                    <LoaderCircle size={17} className="animate-spin" />
+                    Working...
+                  </>
+                ) : pendingAction.type === "delete" ? (
+                  "Delete Batch"
+                ) : pendingAction.type === "dispatch" ? (
+                  "Mark Dispatched"
+                ) : pendingAction.type === "deliver" ? (
+                  "Mark Delivered"
+                ) : (
+                  "Cancel Batch"
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

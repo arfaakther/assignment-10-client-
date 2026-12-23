@@ -69,6 +69,28 @@ export interface BatchPaidOrder {
   paymentDate?: string | null
 }
 
+// One order row from GET /api/orders/operator/mine. The backend scopes
+// results to the authenticated operator and withholds buyerEmail/tranId;
+// buyer name/phone/address/district are included for fulfilment.
+export interface OperatorOrder {
+  _id: string
+  batchId?: string
+  batchTitle?: string
+  cropName?: string
+  batchImage?: string
+  buyerName?: string
+  buyerPhone?: string
+  deliveryAddress?: string
+  district?: string
+  quantityKg?: number
+  pricePerKg?: number
+  deliveryCharge?: number
+  totalAmount?: number
+  status?: string
+  paymentStatus?: string
+  createdAt?: string
+}
+
 // GET /api/operator/sales/batches/:batchId response data.
 export interface BatchSalesDetail {
   batch: {
@@ -104,11 +126,15 @@ interface SalesEnvelope<T> {
   pagination?: Pagination
 }
 
-// Authenticated operator-sales API call. Throws OperatorSalesApiError
-// with the HTTP status so pages can distinguish 401 (session expired),
-// 403 (not a verified operator) and 404 (batch not found/not owned).
+// Authenticated operator API call (sales reads, operator orders and
+// batch mutations). Throws OperatorSalesApiError with the HTTP status
+// so pages can distinguish 401 (session expired), 403 (not a verified
+// operator), 404 (batch not found/not owned) and 409 (backend business
+// rule, e.g. batch has orders / paid orders). Pass method + body for
+// PATCH/DELETE batch actions; ownership is always enforced server-side.
 export async function operatorSalesFetch<T>(
-  path: string
+  path: string,
+  init?: { method?: string; body?: unknown }
 ): Promise<{ data: T; pagination?: Pagination }> {
   const { data: tokenData, error: tokenError } = await getAuthToken()
   if (tokenError || !tokenData?.token) {
@@ -121,7 +147,16 @@ export async function operatorSalesFetch<T>(
   let response: Response
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: { Authorization: `Bearer ${tokenData.token}` },
+      method: init?.method ?? "GET",
+      headers: {
+        Authorization: `Bearer ${tokenData.token}`,
+        ...(init?.body !== undefined
+          ? { "Content-Type": "application/json" }
+          : {}),
+      },
+      ...(init?.body !== undefined
+        ? { body: JSON.stringify(init.body) }
+        : {}),
     })
   } catch {
     throw new OperatorSalesApiError(

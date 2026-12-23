@@ -19,6 +19,12 @@ function getSectionTitle(pathname: string): string {
   if (pathname.startsWith("/dashboard/operator/sales")) {
     return "Sales & Earnings"
   }
+  if (pathname.startsWith("/dashboard/operator/orders")) {
+    return "Orders"
+  }
+  if (pathname.startsWith("/dashboard/operator/my-batches")) {
+    return "Edit Batch"
+  }
   if (pathname.startsWith("/dashboard/operator/batches/new")) {
     return "Add New Harvest"
   }

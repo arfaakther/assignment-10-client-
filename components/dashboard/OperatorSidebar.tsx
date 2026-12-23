@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   Bot,
+  ClipboardList,
   Gauge,
   Globe,
   LoaderCircle,
@@ -38,6 +39,12 @@ const navItems = [
     label: "Add New Harvest",
     href: "/dashboard/operator/batches/new",
     icon: PackagePlus,
+    exact: false,
+  },
+  {
+    label: "Orders",
+    href: "/dashboard/operator/orders",
+    icon: ClipboardList,
     exact: false,
   },
   {
