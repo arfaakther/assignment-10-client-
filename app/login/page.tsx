@@ -22,6 +22,7 @@ import {
   signInWithGoogle,
 } from "@/lib/auth-client"
 import type { UserRole } from "@/lib/auth-client"
+import { useToast } from "@/lib/toast"
 
 // Same role -> dashboard mapping used in the Navbar.
 // Unknown/missing roles safely fall back to the buyer ("user") dashboard.
@@ -123,6 +124,7 @@ interface FormErrors {
 
 function LoginForm() {
   const router = useRouter()
+  const toast = useToast()
   const searchParams = useSearchParams()
 
   // Optional intended destination, e.g. /login?callbackURL=/dashboard/operator
@@ -186,7 +188,9 @@ function LoginForm() {
       })
 
       if (error) {
-        setFormError(getFriendlyLoginError(error.message, error.code))
+        const message = getFriendlyLoginError(error.message, error.code)
+        setFormError(message)
+        toast.error(message)
         return
       }
 
@@ -194,12 +198,14 @@ function LoginForm() {
       const sessionUser = await getCurrentUser()
       const role = sessionUser?.role ?? data?.user?.role ?? null
 
+      toast.success("Welcome back! You are signed in.")
       // A safe intended destination wins; otherwise go to their dashboard.
       router.replace(safeCallbackURL ?? getDashboardPath(role))
     } catch {
-      setFormError(
+      const message =
         "Could not connect to the server. Please make sure the backend is running and try again."
-      )
+      setFormError(message)
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
     }
@@ -221,15 +227,17 @@ function LoginForm() {
         `${window.location.origin}${callbackTarget}`
       )
       if (error) {
-        setFormError(
+        const message =
           "Google sign-in is not available right now. Please log in with your email instead."
-        )
+        setFormError(message)
+        toast.error(message)
       }
       // On success the Better Auth client redirects the browser to Google.
     } catch {
-      setFormError(
+      const message =
         "Google sign-in is not available right now. Please log in with your email instead."
-      )
+      setFormError(message)
+      toast.error(message)
     } finally {
       setIsGoogleLoading(false)
     }
@@ -239,9 +247,10 @@ function LoginForm() {
     // Password recovery is not configured yet — be honest about it
     // instead of linking to a page that does not exist.
     setFormError("")
-    setInfoMessage(
+    const message =
       "Password recovery is not available yet. Please contact support@krishihaat.com for help resetting your password."
-    )
+    setInfoMessage(message)
+    toast.info(message)
   }
 
   return (

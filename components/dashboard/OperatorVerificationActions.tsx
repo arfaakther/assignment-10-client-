@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { BadgeCheck, Ban, LoaderCircle, X } from "lucide-react"
 
 import { AdminApiError, adminFetch, type AdminUser } from "@/lib/admin-api"
+import { useToast } from "@/lib/toast"
 
 type DialogMode = "approve" | "reject" | "unverify"
 
@@ -23,6 +24,7 @@ export function OperatorVerificationActions({
   onDone: (message: string) => void
 }) {
   const router = useRouter()
+  const toast = useToast()
   const [dialog, setDialog] = useState<DialogMode | null>(null)
   const [reason, setReason] = useState("")
   const [reasonError, setReasonError] = useState("")
@@ -37,10 +39,12 @@ export function OperatorVerificationActions({
     if (dialog === "reject") {
       if (!reason.trim()) {
         setReasonError("Please enter a rejection reason.")
+        toast.warning("Please enter a rejection reason.")
         return
       }
       if (reason.trim().length > 500) {
         setReasonError("Rejection reason is too long (max 500 characters).")
+        toast.warning("Rejection reason is too long (max 500 characters).")
         return
       }
     }
@@ -62,23 +66,25 @@ export function OperatorVerificationActions({
       )
       setDialog(null)
       setReason("")
-      onDone(
+      const successText =
         dialog === "reject"
           ? `Operator "${updated.name ?? operator.name ?? "Operator"}" rejected. They cannot publish harvests.`
           : dialog === "unverify"
             ? `Operator "${updated.name ?? operator.name ?? "Operator"}" unverified. They can no longer publish or manage harvest batches until an admin verifies them again — their existing batches and orders were not changed.`
             : `Operator "${updated.name ?? operator.name ?? "Operator"}" approved. They can now publish harvests.`
-      )
+      toast.success(successText)
+      onDone(successText)
     } catch (error) {
       if (error instanceof AdminApiError && error.status === 401) {
         router.replace("/login?callbackURL=/dashboard/admin/operators")
         return
       }
-      setActionError(
+      const message =
         error instanceof AdminApiError
           ? error.message
           : "Something went wrong. Please try again."
-      )
+      setActionError(message)
+      toast.error(message)
       setDialog(null)
     } finally {
       setIsSubmitting(false)

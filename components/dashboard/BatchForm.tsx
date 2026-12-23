@@ -19,6 +19,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { getAuthToken, useSession } from "@/lib/auth-client"
+import { useToast } from "@/lib/toast"
 
 // Same Express backend origin pattern used across the project.
 const API_BASE_URL = (
@@ -211,6 +212,7 @@ export function BatchForm({
   reservedKg = 0,
 }: BatchFormProps) {
   const isEdit = mode === "edit"
+  const toast = useToast()
   const router = useRouter()
   const { data: sessionData } = useSession()
   const user = sessionData?.user ?? null
@@ -403,7 +405,10 @@ export function BatchForm({
     setSubmitAttempted(true)
     setFormError("")
     setSuccessMessage("")
-    if (hasAnyError) return
+    if (hasAnyError) {
+      toast.warning("Please fix the highlighted fields, then try again.")
+      return
+    }
 
     let succeeded = false
     setIsSubmitting(true)
@@ -443,9 +448,10 @@ export function BatchForm({
           changed.deliveryCharge = deliveryValue
 
         if (Object.keys(changed).length === 0) {
-          setFormError(
+          const message =
             "You haven't changed anything yet. Edit a field, then save your changes."
-          )
+          setFormError(message)
+          toast.info(message)
           return
         }
 
@@ -496,39 +502,41 @@ export function BatchForm({
           return
         }
         if (response.status === 403 && !isEdit) {
-          setFormError(
+          const message =
             "Only verified operator accounts can create harvests. Please ask an admin to verify your account, then try again."
-          )
+          setFormError(message)
+          toast.error(message)
           return
         }
         // Backend validation/business messages are written for operators
         // (e.g. inactive crop, sold-quantity or open-batch rules, and
         // in edit mode ownership errors) — surface them as-is.
-        setFormError(
+        const message =
           typeof json?.message === "string" && json.message.trim()
             ? json.message
             : isEdit
               ? "We couldn't save these changes. Please review the form and try again."
               : "We couldn't create this harvest. Please review the form and try again."
-        )
+        setFormError(message)
+        toast.error(message)
         return
       }
 
       succeeded = true
-      setSuccessMessage(
-        isEdit
-          ? `Harvest "${json.data?.title?.trim() || title.trim()}" updated successfully! Redirecting to My Batches...`
-          : `Harvest "${json.data?.title?.trim() || title.trim()}" created successfully! Redirecting to My Batches...`
-      )
+      const successText = isEdit
+        ? `Harvest "${json.data?.title?.trim() || title.trim()}" updated successfully! Redirecting to My Batches...`
+        : `Harvest "${json.data?.title?.trim() || title.trim()}" created successfully! Redirecting to My Batches...`
+      setSuccessMessage(successText)
+      toast.success(successText)
       window.setTimeout(() => {
         router.replace("/dashboard/operator/batches")
       }, 1400)
     } catch {
-      setFormError(
-        isEdit
-          ? "We couldn't connect to the server to save these changes. Please check your connection and try again."
-          : "We couldn't connect to the server to create this harvest. Please check your connection and try again."
-      )
+      const message = isEdit
+        ? "We couldn't connect to the server to save these changes. Please check your connection and try again."
+        : "We couldn't connect to the server to create this harvest. Please check your connection and try again."
+      setFormError(message)
+      toast.error(message)
     } finally {
       if (!succeeded) {
         setIsSubmitting(false)

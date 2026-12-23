@@ -20,6 +20,7 @@ import {
   isValidGatewayUrl,
   type BuyerOrder,
 } from "@/lib/buyer-api"
+import { useToast } from "@/lib/toast"
 
 // Shared building blocks for the SSLCommerz result pages
 // (success / failed / cancelled). Payment truth ALWAYS comes from
@@ -343,6 +344,7 @@ export function SecondaryLink({
 export function RetryPaymentButton({ orderId }: { orderId: string }) {
   const router = useRouter()
   const pathname = usePathname()
+  const toast = useToast()
   const [isRetrying, setIsRetrying] = useState(false)
   const [retryError, setRetryError] = useState("")
 
@@ -356,9 +358,10 @@ export function RetryPaymentButton({ orderId }: { orderId: string }) {
         { method: "POST", body: { orderId } }
       )
       if (!isValidGatewayUrl(data.gatewayUrl)) {
-        setRetryError(
+        const message =
           "Payment could not be started. Your order is still unpaid — please try again in a moment."
-        )
+        setRetryError(message)
+        toast.error(message)
         return
       }
       window.location.href = data.gatewayUrl
@@ -368,13 +371,14 @@ export function RetryPaymentButton({ orderId }: { orderId: string }) {
         router.replace(`/login?callbackURL=${encodeURIComponent(callback)}`)
         return
       }
-      setRetryError(
+      const message =
         error instanceof BuyerApiError && error.status === 409
           ? "A payment attempt is already in progress for this order. Please wait a moment and refresh."
           : error instanceof BuyerApiError
             ? error.message
             : "Payment could not be started. Your order is still unpaid — please try again."
-      )
+      setRetryError(message)
+      toast.error(message)
     } finally {
       setIsRetrying(false)
     }

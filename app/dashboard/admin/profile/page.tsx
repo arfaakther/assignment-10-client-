@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/dashboard/UserAvatar"
 import { authClient, useSession } from "@/lib/auth-client"
+import { useToast } from "@/lib/toast"
 
 // All 64 districts of Bangladesh (same list used across the project).
 const districts = [
@@ -143,6 +144,7 @@ function ImagePreview({ url }: { url: string }) {
 }
 
 export default function AdminProfilePage() {
+  const toast = useToast()
   const { data: sessionData, isPending, refetch } = useSession()
   const user = sessionData?.user ?? null
 
@@ -213,7 +215,10 @@ export default function AdminProfilePage() {
     setSubmitAttempted(true)
     setFormError("")
     setSuccessMessage("")
-    if (Object.values(errors).some(Boolean)) return
+    if (Object.values(errors).some(Boolean)) {
+      toast.warning("Please fix the highlighted fields, then try again.")
+      return
+    }
 
     setIsSaving(true)
     try {
@@ -230,19 +235,23 @@ export default function AdminProfilePage() {
       })
 
       if (error) {
-        setFormError(
+        const message =
           "We couldn't update your profile. Please check the values and try again."
-        )
+        setFormError(message)
+        toast.error(message)
         return
       }
 
       // Refresh the session so the topbar/sidebar show the new values.
       await refetch()
-      setSuccessMessage("Your profile has been updated successfully.")
+      const successText = "Your profile has been updated successfully."
+      setSuccessMessage(successText)
+      toast.success(successText)
     } catch {
-      setFormError(
+      const message =
         "We couldn't connect to the server to save your profile. Please check your connection and try again."
-      )
+      setFormError(message)
+      toast.error(message)
     } finally {
       setIsSaving(false)
     }

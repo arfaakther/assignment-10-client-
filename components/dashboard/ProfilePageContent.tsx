@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/dashboard/UserAvatar"
 import { authClient, useSession } from "@/lib/auth-client"
+import { useToast } from "@/lib/toast"
 
 // All 64 districts of Bangladesh (same list used across the project).
 const districts = [
@@ -148,6 +149,7 @@ function ImagePreview({ url }: { url: string }) {
 // Mirrors the Admin Profile page design exactly; role/verification
 // badges are derived from the real session user.
 export function ProfilePageContent() {
+  const toast = useToast()
   const { data: sessionData, isPending, refetch } = useSession()
   const user = sessionData?.user ?? null
 
@@ -161,6 +163,8 @@ export function ProfilePageContent() {
   const [phone, setPhone] = useState("")
   const [address, setAddress] = useState("")
   const [district, setDistrict] = useState("")
+  // Operator-only field (farm/group name) — preserved and editable here.
+  const [farmName, setFarmName] = useState("")
 
   if (user && initializedForUserId !== user.id) {
     setInitializedForUserId(user.id)
@@ -168,6 +172,7 @@ export function ProfilePageContent() {
     setImage(user.image ?? "")
     setPhone(user.phone ?? "")
     setAddress(user.address ?? "")
+    setFarmName(user.farmName ?? "")
     setDistrict(
       user.district && districts.includes(user.district) ? user.district : ""
     )
@@ -202,6 +207,10 @@ export function ProfilePageContent() {
           ? "Phone number is too long."
           : "",
     address: address.trim().length > 500 ? "Address is too long." : "",
+    farmName:
+      farmName.trim().length > 100
+        ? "Farm / group name is too long (max 100 characters)."
+        : "",
     district:
       district && !districts.includes(district)
         ? "Please select a valid district."
@@ -218,36 +227,47 @@ export function ProfilePageContent() {
     setSubmitAttempted(true)
     setFormError("")
     setSuccessMessage("")
-    if (Object.values(errors).some(Boolean)) return
+    if (Object.values(errors).some(Boolean)) {
+      toast.warning("Please fix the highlighted fields, then try again.")
+      return
+    }
 
     setIsSaving(true)
     try {
       // Better Auth's own updateUser: session-scoped to the signed-in
       // user, and the backend hooks strip any attempt to change
       // privileged fields. We only ever send profile fields here —
-      // never role, isVerified, or the user id.
+      // never role, isVerified, or the user id. Farm name is sent for
+      // operators only (their role-specific field).
       const { error } = await authClient.updateUser({
         name: name.trim(),
         image: image.trim() || null,
         phone: phone.trim() || null,
         address: address.trim() || null,
         ...(district ? { district } : {}),
+        ...(user?.role === "operator"
+          ? { farmName: farmName.trim() || null }
+          : {}),
       })
 
       if (error) {
-        setFormError(
+        const message =
           "We couldn't update your profile. Please check the values and try again."
-        )
+        setFormError(message)
+        toast.error(message)
         return
       }
 
       // Refresh the session so the topbar/sidebar show the new values.
       await refetch()
-      setSuccessMessage("Your profile has been updated successfully.")
+      const successText = "Your profile has been updated successfully."
+      setSuccessMessage(successText)
+      toast.success(successText)
     } catch {
-      setFormError(
+      const message =
         "We couldn't connect to the server to save your profile. Please check your connection and try again."
-      )
+      setFormError(message)
+      toast.error(message)
     } finally {
       setIsSaving(false)
     }
@@ -356,6 +376,17 @@ export function ProfilePageContent() {
               {user.district?.trim() || "Not provided"}
             </dd>
           </div>
+          {isOperator && (
+            <div className="rounded-xl bg-[#F4F1EA] p-4">
+              <dt className="flex items-center gap-1.5 font-semibold text-[#25324A]">
+                <Tractor size={15} className="text-[#B65F45]" />
+                Farm / Group
+              </dt>
+              <dd className="mt-1 break-words text-[#6b675c]">
+                {user.farmName?.trim() || "Not provided"}
+              </dd>
+            </div>
+          )}
           <div className="rounded-xl bg-[#F4F1EA] p-4">
             <dt className="font-semibold text-[#25324A]">Address</dt>
             <dd className="mt-1 break-words text-[#6b675c]">
@@ -569,6 +600,40 @@ export function ProfilePageContent() {
               message={showError("address") ? errors.address : undefined}
             />
           </div>
+
+          {isOperator && (
+            <div className="space-y-2">
+              <label htmlFor="profile-farm-name" className={labelClass}>
+                Farm / Group Name
+              </label>
+              <input
+                id="profile-farm-name"
+                type="text"
+                value={farmName}
+                onChange={(event) => setFarmName(event.target.value)}
+                onBlur={() => markTouched("farmName")}
+                placeholder="e.g. Green Valley Farmers Group"
+                disabled={isSaving}
+                aria-invalid={showError("farmName")}
+                aria-describedby={
+                  showError("farmName")
+                    ? "profile-farm-error"
+                    : "profile-farm-hint"
+                }
+                className={fieldClass(showError("farmName"))}
+              />
+              {showError("farmName") ? (
+                <FieldError
+                  id="profile-farm-error"
+                  message={errors.farmName}
+                />
+              ) : (
+                <p id="profile-farm-hint" className="text-sm text-[#6b675c]">
+                  Shown on your harvest batches. Leave empty to remove it.
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="pt-1">
             <Button

@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import PublicChrome from "./components/PublicChrome";
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { ToastProvider } from "@/lib/toast"
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'})
@@ -24,7 +25,9 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          <PublicChrome>{children}</PublicChrome>
+          <ToastProvider>
+            <PublicChrome>{children}</PublicChrome>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

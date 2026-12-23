@@ -18,6 +18,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { signUpWithEmail } from "@/lib/auth-client"
+import { useToast } from "@/lib/toast"
 
 // All 64 districts of Bangladesh, shown in the district dropdown.
 const districts = [
@@ -135,6 +136,7 @@ function getFriendlyErrorMessage(message?: string, code?: string): string {
 
 export default function RegisterPage() {
   const router = useRouter()
+  const toast = useToast()
 
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
@@ -221,24 +223,28 @@ export default function RegisterPage() {
       })
 
       if (error) {
-        setFormError(getFriendlyErrorMessage(error.message, error.code))
+        const message = getFriendlyErrorMessage(error.message, error.code)
+        setFormError(message)
+        toast.error(message)
         return
       }
 
-      setSuccessMessage(
+      const successText =
         accountType === "operator"
           ? "Operator account created successfully!"
           : "Account created successfully!"
-      )
+      setSuccessMessage(successText)
+      toast.success(successText)
       // Brief pause so the success message can be read, then go to login.
       // "?registered=true" lets the login page show a welcome message later.
       window.setTimeout(() => {
         router.replace("/")
       }, 1400)
     } catch {
-      setFormError(
+      const message =
         "Could not connect to the server. Please make sure the backend is running and try again."
-      )
+      setFormError(message)
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
     }

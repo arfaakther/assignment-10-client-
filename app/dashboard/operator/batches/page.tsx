@@ -30,6 +30,7 @@ import {
   OperatorSalesApiError,
   operatorSalesFetch,
 } from "@/lib/operator-sales-api"
+import { useToast } from "@/lib/toast"
 
 // Same Express backend origin pattern used across the project.
 const API_BASE_URL = (
@@ -267,6 +268,7 @@ function BatchRow({
 
 export default function OperatorBatchesPage() {
   const router = useRouter()
+  const toast = useToast()
   const [batches, setBatches] = useState<MyBatch[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState("")
@@ -319,7 +321,7 @@ export default function OperatorBatchesPage() {
       const label =
         batch.title?.trim() || batch.cropName?.trim() || "Harvest batch"
       setPendingAction(null)
-      setActionSuccess(
+      const successText =
         type === "delete"
           ? `"${label}" was permanently deleted.`
           : type === "dispatch"
@@ -327,7 +329,8 @@ export default function OperatorBatchesPage() {
             : type === "deliver"
               ? `"${label}" is now marked as delivered.`
               : `"${label}" was cancelled and is now hidden from the marketplace.`
-      )
+      setActionSuccess(successText)
+      toast.success(successText)
       // Refresh from the server (never just remove/edit locally).
       setReloadKey((key) => key + 1)
     } catch (error) {
@@ -340,11 +343,12 @@ export default function OperatorBatchesPage() {
       // Backend rejection (e.g. batch has orders / paid orders, invalid
       // transition, not owner): show its message, keep the modal open,
       // and do NOT touch the list or claim success.
-      setConfirmError(
+      const message =
         error instanceof OperatorSalesApiError
           ? error.message
           : "Something went wrong. Please try again."
-      )
+      setConfirmError(message)
+      toast.error(message)
     } finally {
       setIsConfirming(false)
     }

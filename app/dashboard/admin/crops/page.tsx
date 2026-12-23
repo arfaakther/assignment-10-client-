@@ -21,6 +21,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { AdminApiError, adminFetch, type Pagination } from "@/lib/admin-api"
+import { useToast } from "@/lib/toast"
 
 // Same Express backend origin pattern used across the project
 // (only needed to resolve relative crop image paths).
@@ -548,6 +549,7 @@ function CropRow({
 
 export default function AdminCropsPage() {
   const router = useRouter()
+  const toast = useToast()
   const [crops, setCrops] = useState<AdminCrop[]>([])
   const [allCategories, setAllCategories] = useState<string[]>([])
   const [pagination, setPagination] = useState<Pagination>({
@@ -657,6 +659,7 @@ export default function AdminCropsPage() {
 
   function handleSaved(message: string) {
     setSuccessMessage(message)
+    toast.success(message)
     setShowCreateForm(false)
     setFormCrop(null)
     setReloadKey((key) => key + 1)
@@ -667,23 +670,24 @@ export default function AdminCropsPage() {
     setIsConfirming(true)
     setConfirmError("")
     try {
+      let successText: string
       if (pendingAction.type === "toggle") {
         const nextActive = !pendingAction.crop.isActive
         await adminFetch(`/api/crops/${pendingAction.crop._id}`, {
           method: "PATCH",
           body: { isActive: nextActive },
         })
-        setSuccessMessage(
-          nextActive
-            ? `Crop "${pendingAction.crop.name}" activated. Operators can select it again for new harvests.`
-            : `Crop "${pendingAction.crop.name}" deactivated. It is hidden from buyers and new harvests, but existing batches and orders are untouched.`
-        )
+        successText = nextActive
+          ? `Crop "${pendingAction.crop.name}" activated. Operators can select it again for new harvests.`
+          : `Crop "${pendingAction.crop.name}" deactivated. It is hidden from buyers and new harvests, but existing batches and orders are untouched.`
       } else {
         await adminFetch(`/api/crops/${pendingAction.crop._id}`, {
           method: "DELETE",
         })
-        setSuccessMessage(`Crop "${pendingAction.crop.name}" deleted.`)
+        successText = `Crop "${pendingAction.crop.name}" deleted.`
       }
+      setSuccessMessage(successText)
+      toast.success(successText)
       setPendingAction(null)
       setReloadKey((key) => key + 1)
     } catch (error) {
@@ -692,11 +696,12 @@ export default function AdminCropsPage() {
         return
       }
       // e.g. deleting a referenced crop — the backend explains why.
-      setConfirmError(
+      const message =
         error instanceof AdminApiError
           ? error.message
           : "Something went wrong. Please try again."
-      )
+      setConfirmError(message)
+      toast.error(message)
     } finally {
       setIsConfirming(false)
     }

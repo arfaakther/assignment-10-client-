@@ -27,6 +27,7 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/lib/toast"
 import { getAuthToken, useSession } from "@/lib/auth-client"
 
 // Same Express backend origin pattern used by the /batches page.
@@ -338,6 +339,7 @@ export default function BatchDetailsPage({
 }) {
   const { id } = use(params)
   const router = useRouter()
+  const toast = useToast()
   const { data: sessionData, isPending: isSessionPending } = useSession()
   const user = sessionData?.user ?? null
 
@@ -626,7 +628,9 @@ export default function BatchDetailsPage({
           return
         }
         if (status < 200 || status >= 300 || json?.success !== true) {
-          setOrderError(friendlyOrderError(status, json?.message))
+          const message = friendlyOrderError(status, json?.message)
+          setOrderError(message)
+          toast.error(message)
           return
         }
 
@@ -635,9 +639,10 @@ export default function BatchDetailsPage({
           typeof newOrderId !== "string" ||
           !OBJECT_ID_PATTERN.test(newOrderId)
         ) {
-          setOrderError(
+          const message =
             "Your order may have been created, but we couldn't read its confirmation. Please check your orders before trying again."
-          )
+          setOrderError(message)
+          toast.error(message)
           return
         }
         orderId = newOrderId
@@ -653,19 +658,21 @@ export default function BatchDetailsPage({
       )
 
       if (status < 200 || status >= 300 || json?.success !== true) {
-        setPaymentError(
+        const message =
           status === 409
             ? "A payment attempt is already in progress for this order. Please wait a moment, then try again — your order has not been paid yet."
             : "Payment could not be started, but your order was created successfully and is unpaid. You can retry checkout below — no new order will be created."
-        )
+        setPaymentError(message)
+        toast.error(message)
         return
       }
 
       const gatewayUrl = json.data?.gatewayUrl
       if (!isValidGatewayUrl(gatewayUrl)) {
-        setPaymentError(
+        const message =
           "Payment could not be started, but your order was created successfully and is unpaid. You can retry checkout below — no new order will be created."
-        )
+        setPaymentError(message)
+        toast.error(message)
         return
       }
 
@@ -673,13 +680,15 @@ export default function BatchDetailsPage({
       window.location.href = gatewayUrl
     } catch {
       if (orderId) {
-        setPaymentError(
+        const message =
           "Payment could not be started, but your order was created successfully and is unpaid. You can retry checkout below — no new order will be created."
-        )
+        setPaymentError(message)
+        toast.error(message)
       } else {
-        setOrderError(
+        const message =
           "We couldn't connect to the server to create your order. Please check your connection and try again."
-        )
+        setOrderError(message)
+        toast.error(message)
       }
     } finally {
       if (!redirecting) {
