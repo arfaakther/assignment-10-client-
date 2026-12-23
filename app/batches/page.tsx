@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import {
   AlertCircle,
   CalendarDays,
@@ -310,11 +311,18 @@ function BatchCardSkeleton() {
   )
 }
 
-export default function BatchesPage() {
+function BatchesPageContent() {
+  // Homepage category cards link here with ?category=… — seed the
+  // category filter from the URL so those links actually filter.
+  // (Only the initial value is read; afterwards the filter is plain
+  // local state, exactly as before.)
+  const searchParams = useSearchParams()
+  const initialCategory = searchParams.get("category") ?? ""
+
   // Filter inputs (search/price are typed freely, then debounced below)
   const [search, setSearch] = useState("")
   const [cropName, setCropName] = useState("")
-  const [category, setCategory] = useState("")
+  const [category, setCategory] = useState(initialCategory)
   const [district, setDistrict] = useState("")
   const [minPrice, setMinPrice] = useState("")
   const [maxPrice, setMaxPrice] = useState("")
@@ -632,6 +640,11 @@ export default function BatchesPage() {
                     className={`${inputClass} appearance-none pr-11`}
                   >
                     <option value="">All categories</option>
+                    {/* Seeded from ?category=… (homepage links) — show it
+                        even before the crops list finishes loading. */}
+                    {category && !categoryOptions.includes(category) && (
+                      <option value={category}>{category}</option>
+                    )}
                     {categoryOptions.map((value) => (
                       <option key={value} value={value}>
                         {value}
@@ -864,5 +877,29 @@ export default function BatchesPage() {
         )}
       </div>
     </main>
+  )
+}
+
+// useSearchParams needs a Suspense boundary during prerendering.
+export default function BatchesPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="bg-[#F4F1EA]">
+          <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+            <div
+              className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              aria-hidden="true"
+            >
+              {Array.from({ length: 6 }).map((_, index) => (
+                <BatchCardSkeleton key={index} />
+              ))}
+            </div>
+          </div>
+        </main>
+      }
+    >
+      <BatchesPageContent />
+    </Suspense>
   )
 }

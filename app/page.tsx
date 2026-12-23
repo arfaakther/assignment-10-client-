@@ -40,12 +40,14 @@ interface Crop {
 
 // --- Server-side data fetching (real backend data only) ---
 
-// GET /api/batches?limit=6&page=1&sort=newest (public, open by default).
-// Returns null on any failure so the section can show its error state.
+// GET /api/batches (public, open by default), newest first. Over-fetches
+// so sold-out open batches (availableKg = 0) can be excluded while still
+// showing up to six purchasable harvests. Returns null on any failure so
+// the section can show its error state.
 async function fetchFeaturedBatches(): Promise<FeaturedBatch[] | null> {
   try {
     const response = await fetch(
-      `${API_BASE_URL}/api/batches?limit=6&page=1&sort=newest`,
+      `${API_BASE_URL}/api/batches?limit=18&page=1&sort=newest`,
       { cache: "no-store" }
     )
     const json = (await response.json().catch(() => null)) as {
@@ -60,9 +62,18 @@ async function fetchFeaturedBatches(): Promise<FeaturedBatch[] | null> {
     ) {
       return null
     }
-    return json.data.filter(
-      (item): item is FeaturedBatch => typeof item === "object" && item !== null
-    )
+    return json.data
+      .filter(
+        (item): item is FeaturedBatch =>
+          typeof item === "object" && item !== null
+      )
+      // Featured means orderable right now: drop batches that are sold
+      // out (queue order is preserved, newest first).
+      .filter(
+        (batch) =>
+          typeof batch.availableKg !== "number" || batch.availableKg > 0
+      )
+      .slice(0, 6)
   } catch {
     return null
   }
@@ -468,7 +479,7 @@ export default function HomePage() {
             className="absolute inset-0 bg-cover bg-center opacity-40"
             style={{
               backgroundImage:
-                "url(https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2000&auto=format&fit=crop)",
+                "url(https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=1600&auto=format&fit=crop)",
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#25324A] via-[#25324A]/90 to-[#25324A]/45" />
@@ -476,19 +487,31 @@ export default function HomePage() {
 
         <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-[#E7A75B] ring-1 ring-white/20">
+            <p
+              className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-[#E7A75B] ring-1 ring-white/20 motion-safe:animate-hero-rise"
+              style={{ animationDelay: "0ms" }}
+            >
               <Sprout size={16} />
               Farm to Home · Pre-order Fresh
             </p>
-            <h1 className="mt-6 text-4xl leading-tight font-bold text-white sm:text-5xl lg:text-6xl">
+            <h1
+              className="mt-6 text-4xl leading-tight font-bold text-white motion-safe:animate-hero-rise sm:text-5xl lg:text-6xl"
+              style={{ animationDelay: "80ms" }}
+            >
               Fresh Harvests, Straight From{" "}
               <span className="text-[#E7A75B]">Farmers</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-8 text-gray-200">
+            <p
+              className="mt-5 max-w-xl text-lg leading-8 text-gray-200 motion-safe:animate-hero-rise"
+              style={{ animationDelay: "160ms" }}
+            >
               Discover upcoming harvests, pre-order fresh produce, and connect
               directly with trusted farmers across Bangladesh.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div
+              className="mt-8 flex flex-wrap gap-3 motion-safe:animate-hero-rise"
+              style={{ animationDelay: "240ms" }}
+            >
               <Link
                 href="/batches"
                 className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#E7A75B] px-6 font-semibold text-[#25324A] transition hover:bg-[#B65F45] hover:text-white"
@@ -504,7 +527,10 @@ export default function HomePage() {
                 Become an Operator
               </Link>
             </div>
-            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-200">
+            <ul
+              className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-200 motion-safe:animate-hero-rise"
+              style={{ animationDelay: "320ms" }}
+            >
               <li className="flex items-center gap-2">
                 <ShieldCheck size={16} className="text-[#E7A75B]" />
                 Verified farmer groups
@@ -521,7 +547,10 @@ export default function HomePage() {
           </div>
 
           {/* Floating highlight card on large screens */}
-          <div className="absolute right-10 bottom-10 hidden max-w-xs rounded-2xl bg-white/10 p-5 text-white ring-1 ring-white/20 backdrop-blur xl:block">
+          <div
+            className="absolute right-10 bottom-10 hidden max-w-xs rounded-2xl bg-white/10 p-5 text-white ring-1 ring-white/20 backdrop-blur motion-safe:animate-hero-rise xl:block"
+            style={{ animationDelay: "400ms" }}
+          >
             <p className="flex items-center gap-2 font-bold">
               <Sprout size={18} className="text-[#E7A75B]" />
               Pre-order Fresh

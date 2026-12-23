@@ -91,6 +91,8 @@ export function BatchCard({ batch }: { batch: FeaturedBatch }) {
           <img
             src={imageSrc as string}
             alt={batch.title ?? batch.cropName ?? "Harvest batch"}
+            loading="lazy"
+            decoding="async"
             onError={() => setImageError(true)}
             className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
           />
