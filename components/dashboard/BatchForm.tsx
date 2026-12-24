@@ -15,10 +15,12 @@ import {
   Sprout,
   Tag,
   Tractor,
+  Upload,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { getAuthToken, useSession } from "@/lib/auth-client"
+import { uploadImageToImgBB } from "@/lib/imgbb-upload"
 import { useToast } from "@/lib/toast"
 
 // Same Express backend origin pattern used across the project.
@@ -223,6 +225,9 @@ export function BatchForm({
   const [cropId, setCropId] = useState(initialValues?.cropId ?? "")
   const [title, setTitle] = useState(initialValues?.title ?? "")
   const [image, setImage] = useState(initialValues?.image ?? "")
+  // ImgBB file upload (optional alternative to pasting an image URL).
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [imageUploadError, setImageUploadError] = useState("")
   const [district, setDistrict] = useState(initialValues?.district ?? "")
   const [harvestDate, setHarvestDate] = useState(
     initialValues?.harvestDate ?? ""
@@ -398,9 +403,38 @@ export function BatchForm({
     ? `/dashboard/operator/my-batches/${batchId ?? ""}`
     : "/dashboard/operator/batches/new"
 
+  // Upload the chosen file to ImgBB (via our backend) and fill the
+  // existing image URL field with the hosted link, so saving/display
+  // work exactly as before. Any failure is shown under the field and
+  // never blocks the form — a pasted URL can still be used instead.
+  async function handleImageFileChange(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0]
+    // Allow selecting the same file again after fixing a failed upload.
+    event.target.value = ""
+    if (!file || isUploadingImage) return
+
+    setImageUploadError("")
+    setIsUploadingImage(true)
+    try {
+      const uploadedUrl = await uploadImageToImgBB(file)
+      setImage(uploadedUrl)
+      markTouched("image")
+    } catch (uploadError) {
+      setImageUploadError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Image upload failed. Please try again."
+      )
+    } finally {
+      setIsUploadingImage(false)
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isSubmitting || !isVerified) return
+    if (isSubmitting || isUploadingImage || !isVerified) return
 
     setSubmitAttempted(true)
     setFormError("")
@@ -720,21 +754,54 @@ export function BatchForm({
                 id="crop-image"
                 type="url"
                 value={image}
-                onChange={(event) => setImage(event.target.value)}
+                onChange={(event) => {
+                  setImage(event.target.value)
+                  setImageUploadError("")
+                }}
                 onBlur={() => markTouched("image")}
                 placeholder="https://example.com/mango-harvest.jpg"
+                disabled={isUploadingImage}
                 aria-invalid={showError("image")}
                 aria-describedby={
                   showError("image") ? "image-error" : "image-hint"
                 }
                 className={fieldClass(showError("image"))}
               />
+              <div className="flex items-center gap-3">
+                <label
+                  htmlFor="batch-image-file"
+                  className={`inline-flex items-center gap-2 rounded-lg border border-[#d8d2c4] bg-white px-4 py-2 text-sm font-medium text-[#25324A] transition hover:border-[#B65F45] hover:text-[#B65F45] ${
+                    isUploadingImage
+                      ? "pointer-events-none opacity-60"
+                      : "cursor-pointer"
+                  }`}
+                >
+                  {isUploadingImage ? (
+                    <LoaderCircle size={16} className="animate-spin" />
+                  ) : (
+                    <Upload size={16} />
+                  )}
+                  {isUploadingImage ? "Uploading..." : "Upload image"}
+                </label>
+                <input
+                  id="batch-image-file"
+                  type="file"
+                  accept="image/png,image/jpeg,image/gif,image/webp"
+                  className="sr-only"
+                  disabled={isUploadingImage}
+                  onChange={handleImageFileChange}
+                />
+                <span className="text-sm text-[#6b675c]">
+                  PNG, JPEG, GIF, or WebP — up to 5 MB.
+                </span>
+              </div>
+              <FieldError id="image-upload-error" message={imageUploadError} />
               {showError("image") ? (
                 <FieldError id="image-error" message={errors.image} />
               ) : (
                 <p id="image-hint" className="text-sm text-[#6b675c]">
-                  A direct http(s) link to the harvest photo shown on the
-                  marketplace.
+                  Paste a direct http(s) link to the harvest photo, or
+                  upload a file above to host it and fill this link in.
                 </p>
               )}
               <ImagePreview key={image} url={image} />
@@ -1032,7 +1099,9 @@ export function BatchForm({
           <Button
             type="submit"
             size="lg"
-            disabled={isSubmitting || !isVerified || !!successMessage}
+            disabled={
+              isSubmitting || isUploadingImage || !isVerified || !!successMessage
+            }
             className="h-12 bg-[#25324A] px-8 text-base font-semibold text-white hover:bg-[#B65F45]"
           >
             {isSubmitting ? (

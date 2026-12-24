@@ -16,11 +16,13 @@ import {
   Search,
   Sprout,
   Trash2,
+  Upload,
   X,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { AdminApiError, adminFetch, type Pagination } from "@/lib/admin-api"
+import { uploadImageToImgBB } from "@/lib/imgbb-upload"
 import { useToast } from "@/lib/toast"
 
 // Same Express backend origin pattern used across the project
@@ -129,6 +131,9 @@ function CropFormModal({
   const [category, setCategory] = useState(crop?.category ?? "")
   const [season, setSeason] = useState(crop?.season ?? "")
   const [image, setImage] = useState(crop?.image ?? "")
+  // ImgBB file upload (optional alternative to pasting an image URL).
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [imageUploadError, setImageUploadError] = useState("")
   const [description, setDescription] = useState(crop?.description ?? "")
   const [isActive, setIsActive] = useState(crop?.isActive ?? true)
 
@@ -175,9 +180,38 @@ function CropFormModal({
     return Boolean(errors[field]) && (touched[field] || submitAttempted)
   }
 
+  // Upload the chosen file to ImgBB (via our backend) and fill the
+  // existing image URL field with the hosted link, so saving/display
+  // work exactly as before. Any failure is shown under the field and
+  // never blocks the form — a pasted URL can still be used instead.
+  async function handleImageFileChange(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0]
+    // Allow selecting the same file again after fixing a failed upload.
+    event.target.value = ""
+    if (!file || isUploadingImage) return
+
+    setImageUploadError("")
+    setIsUploadingImage(true)
+    try {
+      const uploadedUrl = await uploadImageToImgBB(file)
+      setImage(uploadedUrl)
+      markTouched("image")
+    } catch (uploadError) {
+      setImageUploadError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Image upload failed. Please try again."
+      )
+    } finally {
+      setIsUploadingImage(false)
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isSaving) return
+    if (isSaving || isUploadingImage) return
     setSubmitAttempted(true)
     setFormError("")
     if (Object.values(errors).some(Boolean)) return
@@ -218,7 +252,7 @@ function CropFormModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#25324A]/60 p-4"
       onClick={() => {
-        if (!isSaving) onClose()
+        if (!isSaving && !isUploadingImage) onClose()
       }}
       role="presentation"
     >
@@ -236,7 +270,7 @@ function CropFormModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={isSaving}
+            disabled={isSaving || isUploadingImage}
             aria-label="Close crop form"
             className="rounded-lg p-1 text-[#6b675c] transition hover:bg-[#F4F1EA] hover:text-[#25324A] disabled:opacity-50"
           >
@@ -325,22 +359,54 @@ function CropFormModal({
               id="crop-image"
               type="url"
               value={image}
-              onChange={(event) => setImage(event.target.value)}
+              onChange={(event) => {
+                setImage(event.target.value)
+                setImageUploadError("")
+              }}
               onBlur={() => markTouched("image")}
               placeholder="https://example.com/crop.jpg"
-              disabled={isSaving}
+              disabled={isSaving || isUploadingImage}
               aria-invalid={showError("image")}
               aria-describedby={
                 showError("image") ? "crop-image-error" : "crop-image-hint"
               }
               className={fieldClass(showError("image"))}
             />
+            <div className="flex items-center gap-3">
+              <label
+                htmlFor="crop-image-file"
+                className={`inline-flex items-center gap-2 rounded-lg border border-[#d8d2c4] bg-white px-4 py-2 text-sm font-medium text-[#25324A] transition hover:border-[#B65F45] hover:text-[#B65F45] ${
+                  isSaving || isUploadingImage
+                    ? "pointer-events-none opacity-60"
+                    : "cursor-pointer"
+                }`}
+              >
+                {isUploadingImage ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <Upload size={16} />
+                )}
+                {isUploadingImage ? "Uploading..." : "Upload image"}
+              </label>
+              <input
+                id="crop-image-file"
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                className="sr-only"
+                disabled={isSaving || isUploadingImage}
+                onChange={handleImageFileChange}
+              />
+              <span className="text-sm text-[#6b675c]">
+                PNG, JPEG, GIF, or WebP — up to 5 MB.
+              </span>
+            </div>
+            <FieldError id="crop-image-upload-error" message={imageUploadError} />
             {showError("image") ? (
               <FieldError id="crop-image-error" message={errors.image} />
             ) : (
               <p id="crop-image-hint" className="text-sm text-[#6b675c]">
-                A direct http(s) image link. (The project stores image URLs —
-                there is no file-upload service yet.)
+                Paste a direct http(s) image link, or upload a file above
+                to host it and fill this link in.
               </p>
             )}
             <ImagePreview key={image} url={image} />
@@ -419,7 +485,7 @@ function CropFormModal({
             <button
               type="button"
               onClick={onClose}
-              disabled={isSaving}
+              disabled={isSaving || isUploadingImage}
               className="h-11 rounded-lg border border-[#d8d2c4] px-4 font-semibold text-[#25324A] transition hover:bg-[#F4F1EA] disabled:opacity-50"
             >
               Cancel
@@ -427,7 +493,7 @@ function CropFormModal({
             <Button
               type="submit"
               size="lg"
-              disabled={isSaving}
+              disabled={isSaving || isUploadingImage}
               className="h-11 bg-[#25324A] px-6 font-semibold text-white hover:bg-[#B65F45]"
             >
               {isSaving ? (
