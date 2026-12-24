@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -17,8 +17,22 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { signUpWithEmail } from "@/lib/auth-client"
+import { signUpWithEmail, useSession } from "@/lib/auth-client"
+import type { UserRole } from "@/lib/auth-client"
 import { useToast } from "@/lib/toast"
+
+// Same role -> dashboard mapping used in the Navbar and login page.
+// Unknown/missing roles safely fall back to the buyer ("user") dashboard.
+function getDashboardPath(role: UserRole | null | undefined): string {
+  switch (role) {
+    case "operator":
+      return "/dashboard/operator"
+    case "admin":
+      return "/dashboard/admin"
+    default:
+      return "/dashboard/user"
+  }
+}
 
 // All 64 districts of Bangladesh, shown in the district dropdown.
 const districts = [
@@ -117,6 +131,26 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
+// Placeholder shown while the session is loading (or an already
+// signed-in user is being redirected to their dashboard), so the
+// registration form never flashes for authenticated users.
+function RegisterFallback() {
+  return (
+    <main
+      className="bg-[#F4F1EA] px-4 py-10 sm:px-6 lg:py-16"
+      aria-hidden="true"
+    >
+      <div className="mx-auto max-w-6xl animate-pulse rounded-3xl border border-[#e8e2d8] bg-white p-10">
+        <div className="h-9 w-56 rounded bg-[#25324A]/10" />
+        <div className="mt-4 h-4 w-72 max-w-full rounded bg-[#25324A]/10" />
+        <div className="mt-10 h-12 w-full rounded-lg bg-[#25324A]/10" />
+        <div className="mt-5 h-12 w-full rounded-lg bg-[#25324A]/10" />
+        <div className="mt-6 h-12 w-full rounded-lg bg-[#25324A]/10" />
+      </div>
+    </main>
+  )
+}
+
 // Turn backend (Better Auth) errors into short, friendly messages.
 function getFriendlyErrorMessage(message?: string, code?: string): string {
   const text = (message ?? "").toLowerCase()
@@ -151,6 +185,38 @@ export default function RegisterPage() {
   const [formError, setFormError] = useState("")
   const [successMessage, setSuccessMessage] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // Already signed-in users should never see the registration form:
+  // send them straight to their role's dashboard. Wait for the session
+  // to finish loading, treat session errors as "logged out" (so the
+  // form simply shows), and leave a just-completed sign-up on this
+  // page — its own success redirect below handles that case.
+  const {
+    data: session,
+    isPending: isSessionPending,
+    error: sessionError,
+  } = useSession()
+  const sessionUser = session?.user ?? null
+
+  useEffect(() => {
+    if (
+      isSessionPending ||
+      sessionError ||
+      !sessionUser ||
+      isSubmitting ||
+      successMessage
+    ) {
+      return
+    }
+    router.replace(getDashboardPath(sessionUser.role))
+  }, [
+    isSessionPending,
+    sessionError,
+    sessionUser,
+    isSubmitting,
+    successMessage,
+    router,
+  ])
 
   // Clear a field's error as soon as the user starts fixing it.
   function clearFieldError(field: keyof FormErrors) {
@@ -270,6 +336,16 @@ export default function RegisterPage() {
       icon: Tractor,
     },
   ]
+
+  // While the session is loading (or the redirect above is happening),
+  // show the placeholder instead of flashing the registration form at
+  // an already signed-in user.
+  if (
+    isSessionPending ||
+    (sessionUser && !sessionError && !isSubmitting && !successMessage)
+  ) {
+    return <RegisterFallback />
+  }
 
   return (
     <main className="bg-[#F4F1EA] px-4 py-10 sm:px-6 lg:py-16">

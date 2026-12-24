@@ -26,6 +26,7 @@ import {
 } from "lucide-react"
 
 import { BatchCard, type FeaturedBatch } from "@/components/home/BatchCard"
+import { BecomeOperatorButton } from "@/components/home/BecomeOperatorButton"
 import { RefreshButton } from "@/components/home/RefreshButton"
 
 // Same Express backend origin pattern used across the project.
@@ -519,13 +520,7 @@ export default function HomePage() {
                 Explore Harvests
                 <ArrowRight size={18} />
               </Link>
-              <Link
-                href="/register"
-                className="inline-flex h-12 items-center gap-2 rounded-lg border border-white/30 bg-white/5 px-6 font-semibold text-white backdrop-blur transition hover:bg-white/15"
-              >
-                <Tractor size={18} />
-                Become an Operator
-              </Link>
+              <BecomeOperatorButton />
             </div>
             <ul
               className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-200 motion-safe:animate-hero-rise"

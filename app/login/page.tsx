@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
@@ -20,6 +20,7 @@ import {
   getCurrentUser,
   signInWithEmail,
   signInWithGoogle,
+  useSession,
 } from "@/lib/auth-client"
 import type { UserRole } from "@/lib/auth-client"
 import { useToast } from "@/lib/toast"
@@ -147,6 +148,22 @@ function LoginForm() {
   // Disable all auth buttons while any auth request is processing.
   const isBusy = isSubmitting || isGoogleLoading
 
+  // Already signed-in users should never see the login form: send them
+  // straight to their role's dashboard (or their safe callbackURL, as
+  // after a fresh sign-in). Wait for the session to finish loading and
+  // treat session errors as "logged out" so the form simply shows.
+  const {
+    data: session,
+    isPending: isSessionPending,
+    error: sessionError,
+  } = useSession()
+  const sessionUser = session?.user ?? null
+
+  useEffect(() => {
+    if (isSessionPending || sessionError || !sessionUser || isBusy) return
+    router.replace(safeCallbackURL ?? getDashboardPath(sessionUser.role))
+  }, [isSessionPending, sessionError, sessionUser, isBusy, router, safeCallbackURL])
+
   function clearFieldError(field: keyof FormErrors) {
     setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev))
   }
@@ -253,6 +270,13 @@ function LoginForm() {
       "Password recovery is not available yet. Please contact support@krishihaat.com for help resetting your password."
     setInfoMessage(message)
     toast.info(message)
+  }
+
+  // While the session is loading (or the redirect above is happening),
+  // show the same skeleton as the Suspense fallback instead of flashing
+  // the login form at an already signed-in user.
+  if (isSessionPending || (sessionUser && !sessionError && !isBusy)) {
+    return <LoginFallback />
   }
 
   return (
