@@ -217,8 +217,10 @@ function LoginForm() {
     setInfoMessage("")
     setIsGoogleLoading(true)
     try {
-      // The backend lives on a different origin, so the callback must be
-      // an absolute frontend URL (safe internal path or the home page).
+      // Pass an absolute frontend URL as the post-OAuth destination.
+      // The backend redirects here after Google sign-in; because auth
+      // runs same-origin through the Next.js /api/auth proxy, the
+      // session and OAuth-state cookies are first-party and survive.
       // Note: the role is unknown before OAuth, so after Google sign-in
       // users land on the callback path (home by default) logged in —
       // their role dashboard is then one click away in the Navbar.

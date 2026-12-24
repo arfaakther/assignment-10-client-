@@ -33,22 +33,26 @@ export default function Footer() {
             <Link href="/" className="hover:text-[#E7A75B]">Home</Link>
             <Link href="/batches" className="hover:text-[#E7A75B]">Explore Harvests</Link>
             <Link href="/#how-it-works" className="hover:text-[#E7A75B]">How It Works</Link>
-            <Link href="/about" className="hover:text-[#E7A75B]">About Us</Link>
+            
           </div>
         </div>
 
         {/* For Users */}
-        <div>
-          <h3 className="mb-5 text-lg font-bold text-[#E7A75B]">
-            Join KrishiHaat
-          </h3>
-          <div className="flex flex-col gap-3 text-sm text-gray-300">
-            <Link href="/register" className="hover:text-[#E7A75B]">Become a Buyer</Link>
-            <Link href="/register" className="hover:text-[#E7A75B]">Become an Operator</Link>
-            <Link href="/login" className="hover:text-[#E7A75B]">Login</Link>
-            <Link href="/ai-assistant" className="hover:text-[#E7A75B]">AI Assistant</Link>
-          </div>
-        </div>
+     
+<div>
+  <h3 className="mb-5 text-lg font-bold text-[#E7A75B]">
+    Crops
+  </h3>
+  <div className="flex flex-col gap-3 text-sm text-gray-300">
+    <Link href="/batches?category=Fruit" className="hover:text-[#E7A75B]">Fruit</Link>
+    <Link href="/batches?category=Vegetable" className="hover:text-[#E7A75B]">Vegetable</Link>
+    <Link href="/batches?category=Rice%20%26%20Grain" className="hover:text-[#E7A75B]">Rice &amp; Grain</Link>
+    <Link href="/batches?category=Fish" className="hover:text-[#E7A75B]">Fish</Link>
+    <Link href="/batches?category=Honey%20%26%20Dairy" className="hover:text-[#E7A75B]">Honey &amp; Dairy</Link>
+    <Link href="/batches?category=Spice" className="hover:text-[#E7A75B]">Spice</Link>
+  </div>
+</div>
+
 
         {/* Contact */}
         <div>

@@ -210,7 +210,7 @@ export default function RegisterPage() {
 
     setIsSubmitting(true)
     try {
-      const { error } = await signUpWithEmail({
+      const { data, error } = await signUpWithEmail({
         name: fullName.trim(),
         email: email.trim(),
         password,
@@ -235,10 +235,16 @@ export default function RegisterPage() {
           : "Account created successfully!"
       setSuccessMessage(successText)
       toast.success(successText)
-      // Brief pause so the success message can be read, then go to login.
-      // "?registered=true" lets the login page show a welcome message later.
+      // Better Auth signs the new user in automatically on sign-up, so
+      // send them straight to their own role's dashboard (same mapping
+      // as the login page). The role comes from the backend response;
+      // fall back to the account type chosen in the form.
+      const newRole = data?.user?.role ?? accountType
+      const dashboardPath =
+        newRole === "operator" ? "/dashboard/operator" : "/dashboard/user"
+      // Brief pause so the success message can be read first.
       window.setTimeout(() => {
-        router.replace("/")
+        router.replace(dashboardPath)
       }, 1400)
     } catch {
       const message =
